@@ -1,28 +1,20 @@
-const { getSupabase } = require('../../_lib/supabaseClient');
-const { setCors } = require('../../_lib/util');
+const { withAuth } = require('../../_lib/auth');
 
-module.exports = async (req, res) => {
-  setCors(res);
-  if (req.method === 'OPTIONS') return res.status(204).end();
+module.exports = withAuth(async (req, res, { supabase, auth }) => {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST,OPTIONS');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-
-  let supabase;
-  try {
-    supabase = getSupabase();
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
-  const { id } = req.query;
-
   const { data, error } = await supabase
     .from('orders')
-    .update({ status: 'pending' })
-    .eq('id', id)
+    .update({
+      status: 'pending',
+      updated_at: new Date().toISOString(),
+      updated_by_name: auth.profile.full_name,
+    })
+    .eq('id', req.query.id)
     .select()
     .single();
   if (error) return res.status(500).json({ error: error.message });
   res.status(200).json(data);
-};
+});

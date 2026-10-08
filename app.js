@@ -50,7 +50,35 @@ const I18N = {
     saveError:"تعذّر الحفظ. يرجى التحقق من الاتصال والمحاولة مرة أخرى."
   }
 };
-let lang = 'en';
+const I18N_EXTRA = {
+  en:{ signIn:"Sign in", signOut:"Sign out", signingIn:"Please wait…",
+    loginTitle:"Staff sign in", loginIntro:"Use the account your manager created for you.",
+    setupTitle:"First-time setup", setupIntro:"Create the first administrator account. You will need the setup code.",
+    setupCode:"Setup code", fullName:"Full name", email:"Email", password:"Password",
+    createAdmin:"Create admin & sign in", loginError:"Could not sign in.",
+    tabEmployees:"Employees", empAdd:"+ Add employee", empEditTitle:"Edit employee", empNewTitle:"New employee",
+    empRole:"Role", roleAdmin:"Admin", roleStaff:"Staff",
+    empPwHintNew:"At least 8 characters.", empPwHintEdit:"Leave the password blank to keep it unchanged.",
+    empCreated:"Added", empNone:"No employees yet.",
+    empDeleteConfirm:"Delete this employee account? They will no longer be able to sign in.",
+    loggedBy:"Logged by", updatedBy:"Last updated by", colName:"Name", colEmail:"Email", colRole:"Role",
+    youTag:"(you)" },
+  ar:{ signIn:"تسجيل الدخول", signOut:"تسجيل الخروج", signingIn:"يرجى الانتظار…",
+    loginTitle:"دخول الموظفين", loginIntro:"استخدم الحساب الذي أنشأه لك المدير.",
+    setupTitle:"الإعداد لأول مرة", setupIntro:"أنشئ حساب المدير الأول. ستحتاج إلى رمز الإعداد.",
+    setupCode:"رمز الإعداد", fullName:"الاسم الكامل", email:"البريد الإلكتروني", password:"كلمة المرور",
+    createAdmin:"إنشاء المدير والدخول", loginError:"تعذّر تسجيل الدخول.",
+    tabEmployees:"الموظفون", empAdd:"+ إضافة موظف", empEditTitle:"تعديل موظف", empNewTitle:"موظف جديد",
+    empRole:"الصلاحية", roleAdmin:"مدير", roleStaff:"موظف",
+    empPwHintNew:"8 أحرف على الأقل.", empPwHintEdit:"اترك كلمة المرور فارغة للإبقاء عليها كما هي.",
+    empCreated:"تاريخ الإضافة", empNone:"لا يوجد موظفون بعد.",
+    empDeleteConfirm:"حذف حساب هذا الموظف؟ لن يتمكن من تسجيل الدخول بعد ذلك.",
+    loggedBy:"سجّلها", updatedBy:"آخر تعديل بواسطة", colName:"الاسم", colEmail:"البريد", colRole:"الصلاحية",
+    youTag:"(أنت)" }
+};
+Object.assign(I18N.en, I18N_EXTRA.en);
+Object.assign(I18N.ar, I18N_EXTRA.ar);
+let lang = (function(){ try{ return localStorage.getItem('hm-lang') || 'en'; }catch(e){ return 'en'; } })();
 function t(key){ return I18N[lang][key] || key; }
 function typeLabel(code){ return code==='Studio'?t('typeStudio'):t('type1BR'); }
 
@@ -82,11 +110,44 @@ const TYPES = [
 const CATEGORIES = [...new Set(TYPES.map(t=>t.cat))];
 
 // ---------------- API layer ----------------
+const SESSION_KEY = 'hm-session-v1';
+const Session = {
+  get(){ try{ return JSON.parse(localStorage.getItem(SESSION_KEY)); }catch(e){ return null; } },
+  set(s){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify(s)); }catch(e){} },
+  clear(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }
+};
+let currentUser = null;
+
+function rawFetch(path, options={}, token){
+  const headers = {'Content-Type':'application/json', ...(options.headers||{})};
+  if(token) headers['Authorization'] = 'Bearer ' + token;
+  return fetch(`${API_BASE_URL}${path}`, {...options, headers});
+}
+let refreshing = null;
+function refreshSession(){
+  const s = Session.get();
+  if(!s || !s.refresh_token) return Promise.resolve(false);
+  if(!refreshing){
+    refreshing = (async ()=>{
+      try{
+        const r = await rawFetch('/api/auth/refresh', {method:'POST', body:JSON.stringify({refresh_token:s.refresh_token})});
+        if(!r.ok) return false;
+        const j = await r.json();
+        Session.set({...s, ...j});
+        return true;
+      }catch(e){ return false; }
+      finally{ refreshing = null; }
+    })();
+  }
+  return refreshing;
+}
 async function api(path, options={}){
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    headers: {'Content-Type':'application/json'},
-    ...options
-  });
+  let s = Session.get();
+  let res = await rawFetch(path, options, s && s.access_token);
+  if(res.status === 401 && s){
+    if(await refreshSession()){ s = Session.get(); res = await rawFetch(path, options, s.access_token); }
+  }
+  if(res.status === 401){ signOutLocal(); throw new Error('Session expired'); }
   if(!res.ok){
     let msg = res.statusText;
     try{ const j = await res.json(); if(j.error) msg = j.error; }catch(e){}
@@ -137,18 +198,188 @@ async function refreshAll(){
   }
 }
 
+function stopPolling(){ if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
 function startPolling(){
   if(pollTimer) clearInterval(pollTimer);
   pollTimer = setInterval(()=>{ if(!modalIsOpen) refreshAll(); }, 8000);
 }
 
-async function initData(){
-  document.getElementById('reportDate').value = new Date().toISOString().slice(0,10);
-  updateSyncBadge('connecting');
-  applyLang();
-  await refreshAll();
-  startPolling();
+let authMode = 'login';
+function isAdmin(){ return !!currentUser && currentUser.role === 'admin'; }
+function roleLabel(r){ return r === 'admin' ? t('roleAdmin') : t('roleStaff'); }
+
+function renderAuth(){
+  const setup = authMode === 'setup';
+  document.getElementById('authTitle').textContent = setup ? t('setupTitle') : t('loginTitle');
+  document.getElementById('authIntro').textContent = setup ? t('setupIntro') : t('loginIntro');
+  document.getElementById('setupCodeField').style.display = setup ? '' : 'none';
+  document.getElementById('nameField').style.display = setup ? '' : 'none';
+  document.getElementById('authSubmit').textContent = setup ? t('createAdmin') : t('signIn');
+  document.getElementById('authLang').textContent = lang === 'ar' ? 'English' : 'العربية';
+  document.getElementById('aPassword').setAttribute('autocomplete', setup ? 'new-password' : 'current-password');
 }
+async function showAuth(){
+  stopPolling();
+  currentUser = null;
+  document.getElementById('userChip').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'none';
+  document.querySelectorAll('.admin-only').forEach(el=> el.style.display = 'none');
+  document.getElementById('authBg').classList.add('open');
+  authMode = 'login';
+  renderAuth();
+  try{
+    const r = await rawFetch('/api/auth/setup');
+    if(r.ok){ const j = await r.json(); authMode = j.needsSetup ? 'setup' : 'login'; renderAuth(); }
+  }catch(e){}
+}
+async function submitAuth(){
+  const btn = document.getElementById('authSubmit');
+  const errEl = document.getElementById('authError');
+  const email = document.getElementById('aEmail').value.trim();
+  const password = document.getElementById('aPassword').value;
+  errEl.textContent = '';
+  btn.disabled = true; btn.textContent = t('signingIn');
+  try{
+    if(authMode === 'setup'){
+      const r = await rawFetch('/api/auth/setup', {method:'POST', body:JSON.stringify({
+        code: document.getElementById('aCode').value,
+        full_name: document.getElementById('aName').value,
+        email, password
+      })});
+      const j = await r.json().catch(()=>({}));
+      if(!r.ok) throw new Error(j.error || 'Setup failed');
+    }
+    const r = await rawFetch('/api/auth/login', {method:'POST', body:JSON.stringify({email, password})});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.error || t('loginError'));
+    Session.set({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:j.expires_at});
+    startApp(j.profile);
+  }catch(err){
+    errEl.textContent = err.message;
+  }finally{
+    btn.disabled = false; renderAuth();
+  }
+}
+function updateUserChip(){
+  if(!currentUser) return;
+  document.getElementById('userName').textContent = currentUser.full_name;
+  const pill = document.getElementById('userRole');
+  pill.textContent = roleLabel(currentUser.role);
+  pill.className = 'role-pill' + (currentUser.role === 'admin' ? ' admin' : '');
+}
+function startApp(profile){
+  currentUser = profile;
+  document.getElementById('authBg').classList.remove('open');
+  document.getElementById('aPassword').value = '';
+  document.getElementById('aCode').value = '';
+  document.getElementById('userChip').style.display = '';
+  document.getElementById('logoutBtn').style.display = '';
+  updateUserChip();
+  document.querySelectorAll('.admin-only').forEach(el=> el.style.display = isAdmin() ? '' : 'none');
+  updateSyncBadge('connecting');
+  refreshAll().then(startPolling);
+  if(isAdmin()) loadEmployees();
+}
+function signOutLocal(){
+  if(!currentUser && !Session.get()) return;
+  Session.clear();
+  orders = []; rooms = []; employees = [];
+  render();
+  showAuth();
+}
+async function boot(){
+  document.getElementById('reportDate').value = new Date().toISOString().slice(0,10);
+  applyLang();
+  const s = Session.get();
+  if(s && s.access_token){
+    try{ const me = await api('/api/me'); startApp(me); return; }catch(e){}
+  }
+  showAuth();
+}
+
+// ----- Employees (admin) -----
+let employees = [];
+async function loadEmployees(){
+  if(!isAdmin()) return;
+  try{ employees = await api('/api/employees'); renderEmployees(); }catch(e){ console.error(e); }
+}
+function renderEmployees(){
+  const tbl = document.getElementById('employeesTable');
+  if(!tbl) return;
+  document.getElementById('employeesEmpty').style.display = employees.length ? 'none' : 'block';
+  if(!employees.length){ tbl.innerHTML = ''; return; }
+  const head = `<tr><th>${t('colName')}</th><th>${t('colEmail')}</th><th>${t('colRole')}</th><th>${t('empCreated')}</th><th></th></tr>`;
+  const rows = employees.map(e=>`<tr class="emp-row" data-id="${e.id}" style="cursor:pointer;">
+    <td>${escapeHtml(e.full_name)}${currentUser && e.id===currentUser.id ? `<span class="you-tag">${t('youTag')}</span>` : ''}</td>
+    <td>${escapeHtml(e.email)}</td>
+    <td><span class="role-pill ${e.role==='admin'?'admin':''}">${roleLabel(e.role)}</span></td>
+    <td>${(e.created_at||'').slice(0,10)}</td>
+    <td><span class="icon-btn">✎</span></td></tr>`).join('');
+  tbl.innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
+  tbl.querySelectorAll('.emp-row').forEach(r=> r.addEventListener('click', ()=> openEmpModal(r.getAttribute('data-id'))));
+}
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+const empModalBg = document.getElementById('empModalBg');
+function openEmpModal(id){
+  const isEdit = !!id;
+  const e = isEdit ? employees.find(x=>x.id===id) : null;
+  document.getElementById('empModalTitle').textContent = isEdit ? t('empEditTitle') : t('empNewTitle');
+  document.getElementById('empId').value = isEdit ? id : '';
+  document.getElementById('empName').value = e ? e.full_name : '';
+  document.getElementById('empEmail').value = e ? e.email : '';
+  document.getElementById('empEmail').disabled = isEdit;
+  document.getElementById('empPassword').value = '';
+  document.getElementById('empRole').value = e ? e.role : 'staff';
+  document.getElementById('empPwHint').textContent = isEdit ? t('empPwHintEdit') : t('empPwHintNew');
+  document.getElementById('empError').textContent = '';
+  document.getElementById('empDeleteBtn').style.display = (isEdit && currentUser && id !== currentUser.id) ? 'inline-block' : 'none';
+  modalIsOpen = true;
+  empModalBg.classList.add('open');
+}
+function closeEmpModal(){ empModalBg.classList.remove('open'); modalIsOpen = false; }
+document.getElementById('addEmployeeBtn').addEventListener('click', ()=> openEmpModal(null));
+document.getElementById('empCancelBtn').addEventListener('click', closeEmpModal);
+empModalBg.addEventListener('click', (ev)=>{ if(ev.target===empModalBg) closeEmpModal(); });
+document.getElementById('empSaveBtn').addEventListener('click', async ()=>{
+  const id = document.getElementById('empId').value;
+  const errEl = document.getElementById('empError');
+  errEl.textContent = '';
+  const body = {
+    full_name: document.getElementById('empName').value,
+    role: document.getElementById('empRole').value
+  };
+  const pw = document.getElementById('empPassword').value;
+  try{
+    if(id){
+      if(pw) body.password = pw;
+      await api(`/api/employees/${id}`, {method:'PATCH', body:JSON.stringify(body)});
+    }else{
+      body.email = document.getElementById('empEmail').value;
+      body.password = pw;
+      await api('/api/employees', {method:'POST', body:JSON.stringify(body)});
+    }
+    closeEmpModal();
+    await loadEmployees();
+  }catch(err){ errEl.textContent = err.message; }
+});
+document.getElementById('empDeleteBtn').addEventListener('click', async ()=>{
+  const id = document.getElementById('empId').value;
+  if(!confirm(t('empDeleteConfirm'))) return;
+  try{ await api(`/api/employees/${id}`, {method:'DELETE'}); closeEmpModal(); await loadEmployees(); }
+  catch(err){ document.getElementById('empError').textContent = err.message; }
+});
+
+document.getElementById('authSubmit').addEventListener('click', submitAuth);
+['aEmail','aPassword','aName','aCode'].forEach(id=>{
+  document.getElementById(id).addEventListener('keydown', (ev)=>{ if(ev.key==='Enter') submitAuth(); });
+});
+document.getElementById('logoutBtn').addEventListener('click', ()=> signOutLocal());
+document.getElementById('authLang').addEventListener('click', ()=>{
+  lang = lang==='en' ? 'ar' : 'en';
+  try{ localStorage.setItem('hm-lang', lang); }catch(e){}
+  applyLang();
+});
 
 function applyLang(){
   document.body.setAttribute('dir', lang==='ar' ? 'rtl' : 'ltr');
@@ -160,6 +391,9 @@ function applyLang(){
   buildCategorySelect();
   buildRoomSelect();
   render();
+  renderAuth();
+  updateUserChip();
+  renderEmployees();
 }
 
 function priLabel(p){ return t(p); }
@@ -287,14 +521,14 @@ function renderOrders(){
     btn.addEventListener('click', async (e)=>{
       e.stopPropagation();
       try{ await Orders.close(btn.getAttribute('data-id')); await refreshAll(); }
-      catch(err){ alert(t('saveError')); }
+      catch(err){ alert(t('saveError') + (err && err.message ? '\n' + err.message : '')); }
     });
   });
   document.querySelectorAll('.qa-reopen').forEach(btn=>{
     btn.addEventListener('click', async (e)=>{
       e.stopPropagation();
       try{ await Orders.reopen(btn.getAttribute('data-id')); await refreshAll(); }
-      catch(err){ alert(t('saveError')); }
+      catch(err){ alert(t('saveError') + (err && err.message ? '\n' + err.message : '')); }
     });
   });
 }
@@ -359,6 +593,7 @@ function switchView(name){
   document.getElementById('view-'+name).classList.add('active');
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.getAttribute('data-view')===name));
   if(name!=='orders') activeRoomFilter = null;
+  if(name==='employees') loadEmployees();
 }
 
 document.querySelectorAll('.tab-btn').forEach(b=>{
@@ -366,6 +601,7 @@ document.querySelectorAll('.tab-btn').forEach(b=>{
 });
 document.getElementById('langBtn').addEventListener('click', ()=>{
   lang = lang==='en' ? 'ar' : 'en';
+  try{ localStorage.setItem('hm-lang', lang); }catch(e){}
   applyLang();
 });
 document.getElementById('searchBox').addEventListener('input', (e)=>{ activeSearch = e.target.value; renderOrders(); });
@@ -380,7 +616,7 @@ function openModal(id){
   modalIsOpen = true;
   const isEdit = !!id;
   document.getElementById('modalTitle').textContent = isEdit ? t('editOrderTitle') : t('newOrderTitle');
-  document.getElementById('deleteBtn').style.display = isEdit ? 'inline-block' : 'none';
+  document.getElementById('deleteBtn').style.display = (isEdit && isAdmin()) ? 'inline-block' : 'none';
   if(isEdit){
     const o = orders.find(x=>x.id===id);
     if(!o){ modalIsOpen=false; return; }
@@ -395,6 +631,7 @@ function openModal(id){
     document.getElementById('fTech').value = o.technician||'';
     document.getElementById('fCompleted').value = o.completed_date||'';
     document.getElementById('fNotes').value = o.notes||'';
+    document.getElementById('orderMeta').textContent = `${t('loggedBy')}: ${o.created_by_name||'—'} · ${t('updatedBy')}: ${o.updated_by_name||'—'}`;
   }else{
     document.getElementById('editId').value = '';
     document.getElementById('fRoom').value = rooms.length ? rooms[0].number : '';
@@ -407,6 +644,7 @@ function openModal(id){
     document.getElementById('fTech').value = '';
     document.getElementById('fCompleted').value = '';
     document.getElementById('fNotes').value = '';
+    document.getElementById('orderMeta').textContent = '';
   }
   modalBg.classList.add('open');
 }
@@ -433,13 +671,13 @@ document.getElementById('saveBtn').addEventListener('click', async ()=>{
   try{
     if(id){ await Orders.update(id, data); } else { await Orders.create(data); }
     await refreshAll();
-  }catch(err){ alert(t('saveError')); }
+  }catch(err){ alert(t('saveError') + (err && err.message ? '\n' + err.message : '')); }
 });
 document.getElementById('deleteBtn').addEventListener('click', async ()=>{
   const id = document.getElementById('editId').value;
   closeModal();
   try{ await Orders.remove(id); await refreshAll(); }
-  catch(err){ alert(t('saveError')); }
+  catch(err){ alert(t('saveError') + (err && err.message ? '\n' + err.message : '')); }
 });
 
 const roomModalBg = document.getElementById('roomModalBg');
@@ -450,11 +688,12 @@ function openRoomModal(num){
   activeRoomNumber = num;
   document.getElementById('roomModalTitle').textContent = num;
   document.getElementById('roomTypeSelect').value = roomType(num);
+  document.getElementById('roomTypeSelect').disabled = !isAdmin();
   roomModalBg.classList.add('open');
 }
 document.getElementById('roomTypeSelect').addEventListener('change', async (e)=>{
   try{ await Rooms.setType(activeRoomNumber, e.target.value); await refreshAll(); }
-  catch(err){ alert(t('saveError')); }
+  catch(err){ alert(t('saveError') + (err && err.message ? '\n' + err.message : '')); }
 });
 document.getElementById('roomCancelBtn').addEventListener('click', ()=>{ roomModalBg.classList.remove('open'); modalIsOpen=false; });
 roomModalBg.addEventListener('click', (e)=>{ if(e.target===roomModalBg){ roomModalBg.classList.remove('open'); modalIsOpen=false; } });
@@ -469,4 +708,4 @@ document.getElementById('roomViewOrdersBtn').addEventListener('click', ()=>{
   renderOrders();
 });
 
-initData();
+boot();

@@ -93,3 +93,31 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 - Data refresh is polling-based (every 8 seconds), not real-time websockets — simpler to run and debug, and more than fast enough for a maintenance workflow.
 - The `orders.room` column has a foreign key to `rooms.number`, so you can't log a work order against an apartment number that doesn't exist.
 
+
+## Employee accounts and permissions
+
+Everyone must sign in before seeing any data. Accounts are created by an administrator — there is no public sign-up.
+
+**Environment variables** (Vercel → Settings → Environment Variables):
+
+| Name | Purpose |
+|---|---|
+| `SUPABASE_URL` | Your Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` secret (server-side only) |
+| `SETUP_CODE` | One-time code used to create the very first administrator |
+
+**First run:** open the site. While no employees exist it shows a *First-time setup* screen — enter the `SETUP_CODE`, your name, email and a password. That creates the first admin and signs you in. After that the setup screen can never be used again.
+
+**Adding staff:** as an admin, open the **Employees** tab → *Add employee* → name, email, password, role. Admins can also reset a password, change a role, or delete an account.
+
+| | Admin | Staff |
+|---|---|---|
+| View dashboard, orders, rooms, reports | ✅ | ✅ |
+| Create, edit, close, reopen work orders | ✅ | ✅ |
+| Delete work orders | ✅ | ❌ |
+| Change an apartment's type | ✅ | ❌ |
+| Manage employee accounts | ✅ | ❌ |
+
+Every work order records who logged it and who last updated it.
+
+All `/api/*` endpoints except `/api/health` and `/api/auth/*` require an `Authorization: Bearer <token>` header; the token is issued by `POST /api/auth/login`.

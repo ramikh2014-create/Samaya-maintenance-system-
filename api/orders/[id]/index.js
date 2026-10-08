@@ -1,16 +1,7 @@
-const { getSupabase } = require('../../_lib/supabaseClient');
-const { setCors, pickOrderFields } = require('../../_lib/util');
+const { withAuth, isAdmin } = require('../../_lib/auth');
+const { pickOrderFields } = require('../../_lib/util');
 
-module.exports = async (req, res) => {
-  setCors(res);
-  if (req.method === 'OPTIONS') return res.status(204).end();
-
-  let supabase;
-  try {
-    supabase = getSupabase();
-  } catch (err) {
-    return res.status(500).json({ error: err.message });
-  }
+module.exports = withAuth(async (req, res, { supabase, auth }) => {
   const { id } = req.query;
 
   if (req.method === 'GET') {
@@ -20,21 +11,24 @@ module.exports = async (req, res) => {
   }
 
   if (req.method === 'PATCH') {
+    let fields;
     try {
-      const fields = pickOrderFields(req.body || {});
-      if (fields.status === 'done' && !fields.completed_date) {
-        fields.completed_date = new Date().toISOString().slice(0, 10);
-      }
-      fields.updated_at = new Date().toISOString();
-      const { data, error } = await supabase.from('orders').update(fields).eq('id', id).select().single();
-      if (error) return res.status(500).json({ error: error.message });
-      return res.status(200).json(data);
+      fields = pickOrderFields(req.body || {});
     } catch (err) {
       return res.status(400).json({ error: err.message });
     }
+    if (fields.status === 'done' && !fields.completed_date) {
+      fields.completed_date = new Date().toISOString().slice(0, 10);
+    }
+    fields.updated_at = new Date().toISOString();
+    fields.updated_by_name = auth.profile.full_name;
+    const { data, error } = await supabase.from('orders').update(fields).eq('id', id).select().single();
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json(data);
   }
 
   if (req.method === 'DELETE') {
+    if (!isAdmin(auth)) return res.status(403).json({ error: 'Only admins can delete work orders.' });
     const { error } = await supabase.from('orders').delete().eq('id', id);
     if (error) return res.status(500).json({ error: error.message });
     return res.status(204).end();
@@ -42,4 +36,4 @@ module.exports = async (req, res) => {
 
   res.setHeader('Allow', 'GET,PATCH,DELETE,OPTIONS');
   return res.status(405).json({ error: 'Method not allowed' });
-};
+});

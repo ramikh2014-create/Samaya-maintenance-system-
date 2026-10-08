@@ -2,8 +2,7 @@ const { createClient } = require('@supabase/supabase-js');
 
 let cached = null;
 
-function getSupabase() {
-  if (cached) return cached;
+function readEnv() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
@@ -11,8 +10,24 @@ function getSupabase() {
       'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables. Set them in Vercel: Project -> Settings -> Environment Variables.'
     );
   }
-  cached = createClient(url, key, { auth: { persistSession: false } });
+  return { url, key };
+}
+
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+
+// Shared client for database work (service role, bypasses RLS).
+function getSupabase() {
+  if (cached) return cached;
+  const { url, key } = readEnv();
+  cached = createClient(url, key, opts);
   return cached;
 }
 
-module.exports = { getSupabase };
+// Throwaway client for sign-in / refresh calls, so a user's session
+// can never leak into the shared database client.
+function getFreshClient() {
+  const { url, key } = readEnv();
+  return createClient(url, key, opts);
+}
+
+module.exports = { getSupabase, getFreshClient };

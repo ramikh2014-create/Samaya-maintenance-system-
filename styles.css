@@ -106,3 +106,15 @@ tr:last-child td{border-bottom:none;}
   .panel{box-shadow:none;border:1px solid #ccc;background:#fff;color:#000;}
   body{background:#fff;}
 }
+
+.user-chip{font-size:12.5px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:6px;}
+.role-pill{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--blue-soft);color:var(--blue);text-transform:uppercase;letter-spacing:.03em;}
+.role-pill.admin{background:var(--amber-soft);color:var(--amber);}
+.meta{font-size:11.5px;color:var(--ink-dim);margin-top:8px;min-height:1em;}
+.auth-bg{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;z-index:100;overflow-y:auto;}
+.auth-bg.open{display:flex;}
+.auth-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;width:100%;max-width:400px;box-shadow:var(--shadow);}
+.auth-card h2{font-size:16px;margin-bottom:6px;}
+.auth-intro{font-size:13px;color:var(--ink-dim);margin:0 0 16px;}
+.auth-error{color:var(--red);font-size:12.5px;font-weight:600;min-height:1.2em;margin-top:4px;}
+.you-tag{font-size:10.5px;color:var(--ink-dim);margin-inline-start:6px;}
