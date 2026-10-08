@@ -61,8 +61,8 @@ If you see `FUNCTION_INVOCATION_FAILED`, it almost always means the two environm
 | GET | `/api/orders` | List orders. Query params: `date`, `status`, `priority`, `room`, `search` |
 | POST | `/api/orders` | Create an order |
 | PATCH | `/api/orders/:id` | Update an order |
-| POST | `/api/orders/:id/close` | Quick action: mark done + stamp today's date |
-| POST | `/api/orders/:id/reopen` | Quick action: set back to pending |
+| POST | `/api/orders/:id?action=close` | Quick action: mark done + stamp today's date |
+| POST | `/api/orders/:id?action=reopen` | Quick action: set back to pending |
 | DELETE | `/api/orders/:id` | Delete an order |
 | GET | `/api/rooms` | List all 211 apartments and their types |
 | PATCH | `/api/rooms/:number` | Change an apartment's type (`Studio` or `1BR`) |

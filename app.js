@@ -160,8 +160,8 @@ const Orders = {
   list: () => api('/api/orders'),
   create: (data) => api('/api/orders', {method:'POST', body:JSON.stringify(data)}),
   update: (id, data) => api(`/api/orders/${id}`, {method:'PATCH', body:JSON.stringify(data)}),
-  close: (id) => api(`/api/orders/${id}/close`, {method:'POST'}),
-  reopen: (id) => api(`/api/orders/${id}/reopen`, {method:'POST'}),
+  close: (id) => api(`/api/orders/${id}?action=close`, {method:'POST'}),
+  reopen: (id) => api(`/api/orders/${id}?action=reopen`, {method:'POST'}),
   remove: (id) => api(`/api/orders/${id}`, {method:'DELETE'}),
 };
 const Rooms = {

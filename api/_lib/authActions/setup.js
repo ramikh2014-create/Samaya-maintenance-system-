@@ -1,7 +1,7 @@
 const crypto = require('crypto');
-const { getSupabase } = require('../_lib/supabaseClient');
-const { setCors } = require('../_lib/util');
-const { createEmployee } = require('../_lib/employees');
+const { getSupabase } = require('../supabaseClient');
+const { setCors } = require('../util');
+const { createEmployee } = require('../employees');
 
 function sameCode(a, b) {
   const x = Buffer.from(String(a));

@@ -1,5 +1,5 @@
-const { getSupabase, getFreshClient } = require('../_lib/supabaseClient');
-const { setCors } = require('../_lib/util');
+const { getSupabase, getFreshClient } = require('../supabaseClient');
+const { setCors } = require('../util');
 
 module.exports = async (req, res) => {
   setCors(res);
