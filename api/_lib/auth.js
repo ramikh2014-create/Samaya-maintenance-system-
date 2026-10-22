@@ -3,7 +3,14 @@ const { setCors } = require('./util');
 
 // Verifies the caller's access token and loads their employee profile.
 // Sends the error response itself and returns null when access is denied.
+const OPEN_PROFILE = { id: 'open', email: '', full_name: 'Staff', role: 'admin', open: true };
+
+function loginRequired() {
+  return String(process.env.REQUIRE_LOGIN || 'true').toLowerCase() !== 'false';
+}
+
 async function authenticate(supabase, req, res, { adminOnly = false } = {}) {
+  if (!loginRequired()) return { user: { id: 'open' }, profile: OPEN_PROFILE };
   const header = req.headers['authorization'] || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) {

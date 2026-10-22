@@ -121,3 +121,13 @@ Everyone must sign in before seeing any data. Accounts are created by an adminis
 Every work order records who logged it and who last updated it.
 
 All `/api/*` endpoints except `/api/health` and `/api/auth/*` require an `Authorization: Bearer <token>` header; the token is issued by `POST /api/auth/login`.
+
+## Running without a login (open mode)
+
+Set `REQUIRE_LOGIN=false` in Vercel and the sign-in screen disappears: anyone who has the link gets full access (everyone is treated as "Staff" with admin rights, and the Employees tab is hidden). In this mode the app can use `SUPABASE_ANON_KEY` instead of the service-role key, because the `rooms` and `orders` tables have an open-access policy for the anon role.
+
+To switch the login back on: delete `REQUIRE_LOGIN` (or set it to `true`), add `SUPABASE_SERVICE_ROLE_KEY`, and redeploy. Then use the first-time setup screen.
+
+## Keeping Supabase awake
+
+Free Supabase projects pause after a week without activity. `vercel.json` schedules a daily call to `/api/health?db=1`, which reads one row, so the database stays active.

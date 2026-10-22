@@ -4,10 +4,12 @@ let cached = null;
 
 function readEnv() {
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Service-role key (full access, needed for employee accounts) or the public anon key
+  // (enough when the app runs without login and the tables allow anonymous access).
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!url || !key) {
     throw new Error(
-      'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables. Set them in Vercel: Project -> Settings -> Environment Variables.'
+      'Missing SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY). Set them in Vercel: Project -> Settings -> Environment Variables.'
     );
   }
   return { url, key };

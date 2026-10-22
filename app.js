@@ -272,13 +272,14 @@ function startApp(profile){
   document.getElementById('authBg').classList.remove('open');
   document.getElementById('aPassword').value = '';
   document.getElementById('aCode').value = '';
-  document.getElementById('userChip').style.display = '';
-  document.getElementById('logoutBtn').style.display = '';
+  const open = !!profile.open;   // server runs without login: no account UI
+  document.getElementById('userChip').style.display = open ? 'none' : '';
+  document.getElementById('logoutBtn').style.display = open ? 'none' : '';
   updateUserChip();
-  document.querySelectorAll('.admin-only').forEach(el=> el.style.display = isAdmin() ? '' : 'none');
+  document.querySelectorAll('.admin-only').forEach(el=> el.style.display = (isAdmin() && !open) ? '' : 'none');
   updateSyncBadge('connecting');
   refreshAll().then(startPolling);
-  if(isAdmin()) loadEmployees();
+  if(isAdmin() && !open) loadEmployees();
 }
 function signOutLocal(){
   if(!currentUser && !Session.get()) return;
@@ -290,10 +291,8 @@ function signOutLocal(){
 async function boot(){
   document.getElementById('reportDate').value = new Date().toISOString().slice(0,10);
   applyLang();
-  const s = Session.get();
-  if(s && s.access_token){
-    try{ const me = await api('/api/me'); startApp(me); return; }catch(e){}
-  }
+  // Works with or without a saved session: if the server runs without login it answers directly.
+  try{ const me = await api('/api/me'); startApp(me); return; }catch(e){}
   showAuth();
 }
 
