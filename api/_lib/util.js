@@ -33,3 +33,19 @@ function pickOrderFields(body) {
 }
 
 module.exports = { setCors, pickOrderFields, ALLOWED_STATUS, ALLOWED_PRIORITY };
+
+// Maps errors raised by the database functions to HTTP responses.
+function rpcFail(res, error) {
+  const m = String((error && error.message) || 'Error');
+  if (m.startsWith('UNAUTHORIZED:')) return res.status(401).json({ error: m.replace('UNAUTHORIZED:', '').trim() });
+  if (m.startsWith('FORBIDDEN:')) return res.status(403).json({ error: m.replace('FORBIDDEN:', '').trim() });
+  return res.status(400).json({ error: m });
+}
+
+function bearerToken(req) {
+  const h = (req.headers && req.headers['authorization']) || '';
+  return h.startsWith('Bearer ') ? h.slice(7) : '';
+}
+
+module.exports.rpcFail = rpcFail;
+module.exports.bearerToken = bearerToken;

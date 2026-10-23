@@ -56,11 +56,11 @@ const I18N_EXTRA = {
     setupTitle:"First-time setup", setupIntro:"Create the first administrator account. You will need the setup code.",
     setupCode:"Setup code", fullName:"Full name", email:"Email", password:"Password",
     createAdmin:"Create admin & sign in", loginError:"Could not sign in.",
-    tabEmployees:"Employees", empAdd:"+ Add employee", empEditTitle:"Edit employee", empNewTitle:"New employee",
-    empRole:"Role", roleAdmin:"Admin", roleStaff:"Staff",
-    empPwHintNew:"At least 8 characters.", empPwHintEdit:"Leave the password blank to keep it unchanged.",
-    empCreated:"Added", empNone:"No employees yet.",
-    empDeleteConfirm:"Delete this employee account? They will no longer be able to sign in.",
+    tabEmployees:"Users", empAdd:"+ Add user", empEditTitle:"Edit user", empNewTitle:"New user",
+    empRole:"Role", roleAdmin:"Full access", roleStaff:"Limited access",
+    empPwHintNew:"At least 6 characters.", empPwHintEdit:"Leave the password blank to keep it unchanged.",
+    empCreated:"Added", empNone:"No users yet.",
+    empDeleteConfirm:"Delete this user? They will no longer be able to sign in.",
     loggedBy:"Logged by", updatedBy:"Last updated by", colName:"Name", colEmail:"Email", colRole:"Role",
     youTag:"(you)" },
   ar:{ signIn:"تسجيل الدخول", signOut:"تسجيل الخروج", signingIn:"يرجى الانتظار…",
@@ -68,16 +68,28 @@ const I18N_EXTRA = {
     setupTitle:"الإعداد لأول مرة", setupIntro:"أنشئ حساب المدير الأول. ستحتاج إلى رمز الإعداد.",
     setupCode:"رمز الإعداد", fullName:"الاسم الكامل", email:"البريد الإلكتروني", password:"كلمة المرور",
     createAdmin:"إنشاء المدير والدخول", loginError:"تعذّر تسجيل الدخول.",
-    tabEmployees:"الموظفون", empAdd:"+ إضافة موظف", empEditTitle:"تعديل موظف", empNewTitle:"موظف جديد",
-    empRole:"الصلاحية", roleAdmin:"مدير", roleStaff:"موظف",
-    empPwHintNew:"8 أحرف على الأقل.", empPwHintEdit:"اترك كلمة المرور فارغة للإبقاء عليها كما هي.",
-    empCreated:"تاريخ الإضافة", empNone:"لا يوجد موظفون بعد.",
-    empDeleteConfirm:"حذف حساب هذا الموظف؟ لن يتمكن من تسجيل الدخول بعد ذلك.",
+    tabEmployees:"المستخدمون", empAdd:"+ إضافة مستخدم", empEditTitle:"تعديل مستخدم", empNewTitle:"مستخدم جديد",
+    empRole:"الصلاحية", roleAdmin:"صلاحيات كاملة", roleStaff:"صلاحيات محدودة",
+    empPwHintNew:"6 أحرف على الأقل.", empPwHintEdit:"اترك كلمة المرور فارغة للإبقاء عليها كما هي.",
+    empCreated:"تاريخ الإضافة", empNone:"لا يوجد مستخدمون بعد.",
+    empDeleteConfirm:"حذف هذا المستخدم؟ لن يتمكن من تسجيل الدخول بعد ذلك.",
     loggedBy:"سجّلها", updatedBy:"آخر تعديل بواسطة", colName:"الاسم", colEmail:"البريد", colRole:"الصلاحية",
     youTag:"(أنت)" }
 };
 Object.assign(I18N.en, I18N_EXTRA.en);
 Object.assign(I18N.ar, I18N_EXTRA.ar);
+Object.assign(I18N.en, {
+  username:"Username", colUsername:"Username",
+  requireLogin:"Require sign-in",
+  requireLoginHint:"Off: anyone with the link can use the system. On: everyone must sign in with a username and password. Create at least one Full-access user first.",
+  requireLoginConfirmOn:"Turn on sign-in? From now on everyone must sign in with a username and password.",
+  requireLoginConfirmOff:"Turn off sign-in? Anyone with the link will be able to use the system without a password." });
+Object.assign(I18N.ar, {
+  username:"اسم المستخدم", colUsername:"اسم المستخدم",
+  requireLogin:"اشتراط تسجيل الدخول",
+  requireLoginHint:"مُعطّل: يمكن لأي شخص لديه الرابط استخدام النظام. مُفعّل: على الجميع تسجيل الدخول باسم مستخدم وكلمة مرور. أنشئ مستخدمًا واحدًا على الأقل بصلاحيات كاملة أولًا.",
+  requireLoginConfirmOn:"تفعيل تسجيل الدخول؟ سيحتاج الجميع من الآن إلى اسم مستخدم وكلمة مرور.",
+  requireLoginConfirmOff:"إيقاف تسجيل الدخول؟ سيتمكن أي شخص لديه الرابط من استخدام النظام بدون كلمة مرور." });
 let lang = (function(){ try{ return localStorage.getItem('hm-lang') || 'en'; }catch(e){ return 'en'; } })();
 function t(key){ return I18N[lang][key] || key; }
 function typeLabel(code){ return code==='Studio'?t('typeStudio'):t('type1BR'); }
@@ -227,10 +239,6 @@ async function showAuth(){
   document.getElementById('authBg').classList.add('open');
   authMode = 'login';
   renderAuth();
-  try{
-    const r = await rawFetch('/api/auth/setup');
-    if(r.ok){ const j = await r.json(); authMode = j.needsSetup ? 'setup' : 'login'; renderAuth(); }
-  }catch(e){}
 }
 async function submitAuth(){
   const btn = document.getElementById('authSubmit');
@@ -249,7 +257,7 @@ async function submitAuth(){
       const j = await r.json().catch(()=>({}));
       if(!r.ok) throw new Error(j.error || 'Setup failed');
     }
-    const r = await rawFetch('/api/auth/login', {method:'POST', body:JSON.stringify({email, password})});
+    const r = await rawFetch('/api/auth/login', {method:'POST', body:JSON.stringify({username: email, password})});
     const j = await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(j.error || t('loginError'));
     Session.set({access_token:j.access_token, refresh_token:j.refresh_token, expires_at:j.expires_at});
@@ -276,10 +284,10 @@ function startApp(profile){
   document.getElementById('userChip').style.display = open ? 'none' : '';
   document.getElementById('logoutBtn').style.display = open ? 'none' : '';
   updateUserChip();
-  document.querySelectorAll('.admin-only').forEach(el=> el.style.display = (isAdmin() && !open) ? '' : 'none');
+  document.querySelectorAll('.admin-only').forEach(el=> el.style.display = isAdmin() ? '' : 'none');
   updateSyncBadge('connecting');
   refreshAll().then(startPolling);
-  if(isAdmin() && !open) loadEmployees();
+  if(isAdmin()) loadEmployees();
 }
 function signOutLocal(){
   if(!currentUser && !Session.get()) return;
@@ -300,17 +308,19 @@ async function boot(){
 let employees = [];
 async function loadEmployees(){
   if(!isAdmin()) return;
-  try{ employees = await api('/api/employees'); renderEmployees(); }catch(e){ console.error(e); }
+  try{ employees = await api('/api/employees'); renderEmployees(); loadSettings(); }catch(e){ console.error(e); }
 }
 function renderEmployees(){
   const tbl = document.getElementById('employeesTable');
   if(!tbl) return;
+  const sel = document.getElementById('empRole');
+  if(sel){ sel.querySelector('option[value=admin]').textContent = t('roleAdmin'); sel.querySelector('option[value=staff]').textContent = t('roleStaff'); }
   document.getElementById('employeesEmpty').style.display = employees.length ? 'none' : 'block';
   if(!employees.length){ tbl.innerHTML = ''; return; }
-  const head = `<tr><th>${t('colName')}</th><th>${t('colEmail')}</th><th>${t('colRole')}</th><th>${t('empCreated')}</th><th></th></tr>`;
+  const head = `<tr><th>${t('colName')}</th><th>${t('colUsername')}</th><th>${t('colRole')}</th><th>${t('empCreated')}</th><th></th></tr>`;
   const rows = employees.map(e=>`<tr class="emp-row" data-id="${e.id}" style="cursor:pointer;">
     <td>${escapeHtml(e.full_name)}${currentUser && e.id===currentUser.id ? `<span class="you-tag">${t('youTag')}</span>` : ''}</td>
-    <td>${escapeHtml(e.email)}</td>
+    <td>${escapeHtml(e.username)}</td>
     <td><span class="role-pill ${e.role==='admin'?'admin':''}">${roleLabel(e.role)}</span></td>
     <td>${(e.created_at||'').slice(0,10)}</td>
     <td><span class="icon-btn">✎</span></td></tr>`).join('');
@@ -326,7 +336,7 @@ function openEmpModal(id){
   document.getElementById('empModalTitle').textContent = isEdit ? t('empEditTitle') : t('empNewTitle');
   document.getElementById('empId').value = isEdit ? id : '';
   document.getElementById('empName').value = e ? e.full_name : '';
-  document.getElementById('empEmail').value = e ? e.email : '';
+  document.getElementById('empEmail').value = e ? e.username : '';
   document.getElementById('empEmail').disabled = isEdit;
   document.getElementById('empPassword').value = '';
   document.getElementById('empRole').value = e ? e.role : 'staff';
@@ -354,7 +364,7 @@ document.getElementById('empSaveBtn').addEventListener('click', async ()=>{
       if(pw) body.password = pw;
       await api(`/api/employees/${id}`, {method:'PATCH', body:JSON.stringify(body)});
     }else{
-      body.email = document.getElementById('empEmail').value;
+      body.username = document.getElementById('empEmail').value;
       body.password = pw;
       await api('/api/employees', {method:'POST', body:JSON.stringify(body)});
     }
@@ -373,7 +383,27 @@ document.getElementById('authSubmit').addEventListener('click', submitAuth);
 ['aEmail','aPassword','aName','aCode'].forEach(id=>{
   document.getElementById(id).addEventListener('keydown', (ev)=>{ if(ev.key==='Enter') submitAuth(); });
 });
-document.getElementById('logoutBtn').addEventListener('click', ()=> signOutLocal());
+document.getElementById('logoutBtn').addEventListener('click', async ()=>{
+  const s = Session.get();
+  try{ if(s) await rawFetch('/api/auth/logout', {method:'POST'}, s.access_token); }catch(e){}
+  signOutLocal();
+});
+
+async function loadSettings(){
+  try{ const s = await api('/api/auth/settings'); document.getElementById('requireLoginToggle').checked = !!s.require_login; }catch(e){}
+}
+document.getElementById('requireLoginToggle').addEventListener('change', async (ev)=>{
+  const want = ev.target.checked;
+  if(!confirm(want ? t('requireLoginConfirmOn') : t('requireLoginConfirmOff'))){ ev.target.checked = !want; return; }
+  try{
+    await api('/api/auth/settings', {method:'POST', body:JSON.stringify({require_login: want})});
+    if(want && currentUser && currentUser.open){
+      currentUser = null; Session.clear(); orders = []; rooms = []; employees = []; render(); showAuth();
+    }else if(!want){
+      const me = await api('/api/me'); startApp(me);
+    }
+  }catch(err){ ev.target.checked = !want; alert(err.message); }
+});
 document.getElementById('authLang').addEventListener('click', ()=>{
   lang = lang==='en' ? 'ar' : 'en';
   try{ localStorage.setItem('hm-lang', lang); }catch(e){}

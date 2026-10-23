@@ -97,6 +97,13 @@
   </section>
 
   <section class="view" id="view-employees">
+    <div class="panel" style="padding:16px;">
+      <label style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:13.5px;cursor:pointer;">
+        <input type="checkbox" id="requireLoginToggle" style="width:18px;height:18px;">
+        <span data-t="requireLogin">Require sign-in</span>
+      </label>
+      <div class="meta" data-t="requireLoginHint">When on, everyone must sign in with a username and password.</div>
+    </div>
     <div class="toolbar">
       <button class="btn-primary" id="addEmployeeBtn" type="button" data-t="empAdd">+ Add employee</button>
     </div>
@@ -206,8 +213,8 @@
       <input type="text" id="empName">
     </div>
     <div class="field">
-      <label data-t="email">Email</label>
-      <input type="email" id="empEmail" autocomplete="off">
+      <label data-t="username">Username</label>
+      <input type="text" id="empEmail" autocapitalize="none" autocomplete="off">
     </div>
     <div class="row2">
       <div class="field">
@@ -217,8 +224,8 @@
       <div class="field">
         <label data-t="empRole">Role</label>
         <select id="empRole">
-          <option value="staff">Staff</option>
-          <option value="admin">Admin</option>
+          <option value="staff">Limited access</option>
+          <option value="admin">Full access</option>
         </select>
       </div>
     </div>
@@ -252,8 +259,8 @@
       <input type="text" id="aName" autocomplete="name">
     </div>
     <div class="field">
-      <label data-t="email">Email</label>
-      <input type="email" id="aEmail" autocomplete="username">
+      <label data-t="username">Username</label>
+      <input type="text" id="aEmail" autocapitalize="none" autocomplete="username">
     </div>
     <div class="field">
       <label data-t="password">Password</label>

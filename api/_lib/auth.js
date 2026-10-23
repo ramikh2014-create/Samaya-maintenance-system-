@@ -1,40 +1,27 @@
 const { getSupabase } = require('./supabaseClient');
-const { setCors } = require('./util');
+const { setCors, bearerToken } = require('./util');
 
-// Verifies the caller's access token and loads their employee profile.
-// Sends the error response itself and returns null when access is denied.
-const OPEN_PROFILE = { id: 'open', email: '', full_name: 'Staff', role: 'admin', open: true };
-
-function loginRequired() {
-  return String(process.env.REQUIRE_LOGIN || 'true').toLowerCase() !== 'false';
-}
-
+// Asks the database who is calling. When "require sign-in" is off, everyone is treated as
+// full-access "Staff". Sends the error response itself and returns null when access is denied.
 async function authenticate(supabase, req, res, { adminOnly = false } = {}) {
-  if (!loginRequired()) return { user: { id: 'open' }, profile: OPEN_PROFILE };
-  const header = req.headers['authorization'] || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  if (!token) {
-    res.status(401).json({ error: 'Not signed in' });
+  const token = bearerToken(req);
+  const { data, error } = await supabase.rpc('app_authorize', { p_token: token });
+  if (error) {
+    res.status(500).json({ error: error.message });
     return null;
   }
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data || !data.user) {
-    res.status(401).json({ error: 'Session expired. Please sign in again.' });
+  if (!data || !data.profile) {
+    res.status(401).json({ error: 'Please sign in.' });
     return null;
   }
-  const { data: profile } = await supabase.from('profiles').select('*').eq('id', data.user.id).single();
-  if (!profile) {
-    res.status(403).json({ error: 'This account is not registered as an employee.' });
+  if (adminOnly && data.profile.role !== 'admin') {
+    res.status(403).json({ error: 'Full access is required.' });
     return null;
   }
-  if (adminOnly && profile.role !== 'admin') {
-    res.status(403).json({ error: 'Admin access required.' });
-    return null;
-  }
-  return { user: data.user, profile };
+  return { user: { id: data.profile.id }, profile: data.profile, token };
 }
 
-// Wraps an endpoint: CORS, OPTIONS, Supabase client, sign-in check, error safety net.
+// Wraps an endpoint: CORS, OPTIONS, database client, sign-in check, error safety net.
 function withAuth(handler, opts = {}) {
   return async (req, res) => {
     setCors(res);
@@ -48,7 +35,7 @@ function withAuth(handler, opts = {}) {
     try {
       const auth = await authenticate(supabase, req, res, opts);
       if (!auth) return;
-      return await handler(req, res, { supabase, auth });
+      return await handler(req, res, { supabase, auth, token: auth.token });
     } catch (err) {
       console.error(err);
       return res.status(500).json({ error: 'Server error' });

@@ -1,9 +1,9 @@
-// One serverless function serving /api/auth/login, /api/auth/refresh and /api/auth/setup
+// One serverless function serving /api/auth/login, /api/auth/logout and /api/auth/settings
 // (Vercel's free plan allows a maximum of 12 functions per project).
 const handlers = {
   login: require('../_lib/authActions/login'),
-  refresh: require('../_lib/authActions/refresh'),
-  setup: require('../_lib/authActions/setup'),
+  logout: require('../_lib/authActions/logout'),
+  settings: require('../_lib/authActions/settings'),
 };
 
 module.exports = (req, res) => {

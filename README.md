@@ -94,39 +94,18 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 - The `orders.room` column has a foreign key to `rooms.number`, so you can't log a work order against an apartment number that doesn't exist.
 
 
-## Employee accounts and permissions
+## Users and sign-in
 
-Everyone must sign in before seeing any data. Accounts are created by an administrator — there is no public sign-up.
+Accounts live in the Supabase database itself (tables `app_users`, `app_sessions`, `app_settings`, managed through `app_*` SQL functions; passwords are stored as bcrypt hashes). No extra keys are needed.
 
-**Environment variables** (Vercel → Settings → Environment Variables):
+Open the **Users** tab to:
 
-| Name | Purpose |
-|---|---|
-| `SUPABASE_URL` | Your Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` secret (server-side only) |
-| `SETUP_CODE` | One-time code used to create the very first administrator |
+- **Add a user** — name, username, password and an access level: **Full access** (can manage users, delete orders, change apartment types) or **Limited access** (log, edit, close and reopen orders).
+- **Turn "Require sign-in" on or off.** While it is off, anyone with the link can use the system (this is how it starts). While it is on, everyone must sign in. You must create at least one Full-access user before you can turn it on.
 
-**First run:** open the site. While no employees exist it shows a *First-time setup* screen — enter the `SETUP_CODE`, your name, email and a password. That creates the first admin and signs you in. After that the setup screen can never be used again.
+Every work order records who logged it and who last updated it (while sign-in is on).
 
-**Adding staff:** as an admin, open the **Employees** tab → *Add employee* → name, email, password, role. Admins can also reset a password, change a role, or delete an account.
-
-| | Admin | Staff |
-|---|---|---|
-| View dashboard, orders, rooms, reports | ✅ | ✅ |
-| Create, edit, close, reopen work orders | ✅ | ✅ |
-| Delete work orders | ✅ | ❌ |
-| Change an apartment's type | ✅ | ❌ |
-| Manage employee accounts | ✅ | ❌ |
-
-Every work order records who logged it and who last updated it.
-
-All `/api/*` endpoints except `/api/health` and `/api/auth/*` require an `Authorization: Bearer <token>` header; the token is issued by `POST /api/auth/login`.
-
-## Running without a login (open mode)
-
-Set `REQUIRE_LOGIN=false` in Vercel and the sign-in screen disappears: anyone who has the link gets full access (everyone is treated as "Staff" with admin rights, and the Employees tab is hidden). In this mode the app can use `SUPABASE_ANON_KEY` instead of the service-role key, because the `rooms` and `orders` tables have an open-access policy for the anon role.
-
-To switch the login back on: delete `REQUIRE_LOGIN` (or set it to `true`), add `SUPABASE_SERVICE_ROLE_KEY`, and redeploy. Then use the first-time setup screen.
+> This is app-level access control, suitable for an internal tool. The order and apartment tables are readable by the app's public Supabase key, so keep the Vercel environment variables private.
 
 ## Keeping Supabase awake
 
