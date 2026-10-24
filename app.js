@@ -1,6 +1,6 @@
 const I18N = {
   en:{ title:"Hotel Maintenance Console", subtitle:"211 apartments · work order tracking",
-    newOrder:"+ New order", tabDashboard:"Dashboard", tabOrders:"Work Orders", tabRooms:"Rooms", tabReport:"Daily Report", tabTypes:"Types Reference",
+    newOrder:"+ New order", tabDashboard:"Dashboard", tabOrders:"Work Orders", tabRooms:"Rooms", tabReport:"Reports", tabTypes:"Types Reference",
     priorityBreakdown:"Priority breakdown", recentActivity:"Recent work orders",
     searchPlaceholder:"Search by room, technician, note...", noOrders:"No work orders match your filters.",
     legendNone:"No open issues", legendProgress:"In progress", legendPending:"Pending",
@@ -25,7 +25,7 @@ const I18N = {
     saveError:"Could not save. Please check your connection and try again."
   },
   ar:{ title:"نظام إدارة صيانة الفندق", subtitle:"٢١١ شقة · تتبع أوامر العمل",
-    newOrder:"+ طلب جديد", tabDashboard:"لوحة التحكم", tabOrders:"سجل الأعمال", tabRooms:"الشقق", tabReport:"التقرير اليومي", tabTypes:"مرجع الأنواع",
+    newOrder:"+ طلب جديد", tabDashboard:"لوحة التحكم", tabOrders:"سجل الأعمال", tabRooms:"الشقق", tabReport:"التقارير", tabTypes:"مرجع الأنواع",
     priorityBreakdown:"توزيع الأولويات", recentActivity:"أحدث أوامر العمل",
     searchPlaceholder:"ابحث برقم الشقة، الفني، الملاحظات...", noOrders:"لا توجد أوامر عمل مطابقة.",
     legendNone:"لا يوجد أعطال", legendProgress:"قيد التنفيذ", legendPending:"معلقة",
@@ -90,6 +90,28 @@ Object.assign(I18N.ar, {
   requireLoginHint:"مُعطّل: يمكن لأي شخص لديه الرابط استخدام النظام. مُفعّل: على الجميع تسجيل الدخول باسم مستخدم وكلمة مرور. أنشئ مستخدمًا واحدًا على الأقل بصلاحيات كاملة أولًا.",
   requireLoginConfirmOn:"تفعيل تسجيل الدخول؟ سيحتاج الجميع من الآن إلى اسم مستخدم وكلمة مرور.",
   requireLoginConfirmOff:"إيقاف تسجيل الدخول؟ سيتمكن أي شخص لديه الرابط من استخدام النظام بدون كلمة مرور." });
+Object.assign(I18N.en, {
+  reportDaily:"Daily", reportMonthly:"Monthly", exportCsv:"Export CSV",
+  repDailyTitle:"Daily report", repMonthlyTitle:"Monthly report", repGenerated:"Generated", repPick:"Pick a date to see the report.",
+  repNew:"New jobs", repCompleted:"Completed in period", repOpen:"Still open", repHigh:"High priority",
+  repCost:"Total cost (AED)", repAvgDays:"Avg. days to complete",
+  repByStatus:"By status", repByCategory:"By category", repByPriority:"By priority", repByTech:"By technician", repByFloor:"By floor",
+  repJobs:"Jobs", repDone:"Done", repCostCol:"Cost", repFloor:"Floor", repUnassigned:"Unassigned",
+  repActivity:"Daily activity", repLegendReported:"Reported", repLegendCompleted:"Completed", repBusiest:"Busiest day",
+  repListDaily:"Jobs reported on this date", repListMonthly:"All jobs reported this month",
+  repCarried:"Older jobs completed in this period", repNone:"No jobs in this period.",
+  colCompleted:"Completed", colLoggedBy:"Logged by" });
+Object.assign(I18N.ar, {
+  reportDaily:"يومي", reportMonthly:"شهري", exportCsv:"تصدير CSV",
+  repDailyTitle:"التقرير اليومي", repMonthlyTitle:"التقرير الشهري", repGenerated:"تاريخ الإصدار", repPick:"اختر تاريخًا لعرض التقرير.",
+  repNew:"أعمال جديدة", repCompleted:"أُنجزت في الفترة", repOpen:"لا تزال مفتوحة", repHigh:"أولوية عالية",
+  repCost:"إجمالي التكلفة (درهم)", repAvgDays:"متوسط أيام الإنجاز",
+  repByStatus:"حسب الحالة", repByCategory:"حسب الفئة", repByPriority:"حسب الأولوية", repByTech:"حسب الفني", repByFloor:"حسب الطابق",
+  repJobs:"الأعمال", repDone:"منجزة", repCostCol:"التكلفة", repFloor:"الطابق", repUnassigned:"بدون فني",
+  repActivity:"النشاط اليومي", repLegendReported:"المُبلَّغ عنها", repLegendCompleted:"المنجزة", repBusiest:"أكثر الأيام نشاطًا",
+  repListDaily:"الأعمال المُبلَّغ عنها في هذا التاريخ", repListMonthly:"كل الأعمال المُبلَّغ عنها هذا الشهر",
+  repCarried:"أعمال أقدم أُنجزت في هذه الفترة", repNone:"لا توجد أعمال في هذه الفترة.",
+  colCompleted:"تاريخ الإنجاز", colLoggedBy:"سجّلها" });
 let lang = (function(){ try{ return localStorage.getItem('hm-lang') || 'en'; }catch(e){ return 'en'; } })();
 function t(key){ return I18N[lang][key] || key; }
 function typeLabel(code){ return code==='Studio'?t('typeStudio'):t('type1BR'); }
@@ -172,7 +194,7 @@ const Orders = {
   list: () => api('/api/orders'),
   create: (data) => api('/api/orders', {method:'POST', body:JSON.stringify(data)}),
   update: (id, data) => api(`/api/orders/${id}`, {method:'PATCH', body:JSON.stringify(data)}),
-  close: (id) => api(`/api/orders/${id}?action=close`, {method:'POST'}),
+  close: (id) => api(`/api/orders/${id}?action=close`, {method:'POST', body:JSON.stringify({completed_date: localToday()})}),
   reopen: (id) => api(`/api/orders/${id}?action=reopen`, {method:'POST'}),
   remove: (id) => api(`/api/orders/${id}`, {method:'DELETE'}),
 };
@@ -297,7 +319,8 @@ function signOutLocal(){
   showAuth();
 }
 async function boot(){
-  document.getElementById('reportDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('reportDate').value = localToday();
+  document.getElementById('reportMonth').value = localToday().slice(0,7);
   applyLang();
   // Works with or without a saved session: if the server runs without login it answers directly.
   try{ const me = await api('/api/me'); startApp(me); return; }catch(e){}
@@ -516,11 +539,11 @@ function ordersTableHTML(list, showActions){
     <td>#${shortId(o.id)}</td>
     <td>${o.room}</td>
     <td>${fmtDate(o.date)}</td>
-    <td>${o.issue_type||'—'}</td>
-    <td>${o.category||'—'}</td>
+    <td>${escapeHtml(o.issue_type)||'—'}</td>
+    <td>${escapeHtml(o.category)||'—'}</td>
     <td><span class="pill ${priClass(o.priority)}">${priLabel(o.priority)}</span></td>
     <td><span class="pill ${statusClass(o.status)}">${statusLabel(o.status)}</span></td>
-    <td>${o.technician||'—'}</td>
+    <td>${escapeHtml(o.technician)||'—'}</td>
     <td>${o.cost?o.cost+' AED':'—'}</td>
     ${showActions?`<td style="white-space:nowrap;"><span class="icon-btn">✎</span> ${quickBtn}</td>`:''}
   </tr>`;
@@ -594,19 +617,143 @@ function renderTypes(){
   document.getElementById('typesList').innerHTML = html;
 }
 
+// ----- Reports (daily / monthly) -----
+let reportMode = 'daily';
+const OPEN_STATUSES = ['pending','progress','onhold'];
+function localToday(){ const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function localeTag(){ return lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB'; }
+function fmtLongDate(s){ return new Date(s + 'T00:00:00').toLocaleDateString(localeTag(), {weekday:'long', day:'numeric', month:'long', year:'numeric'}); }
+function fmtMonthLabel(key){ const p = key.split('-').map(Number); return new Date(p[0], p[1]-1, 1).toLocaleDateString(localeTag(), {month:'long', year:'numeric'}); }
+function inPeriod(dateStr, key){ if(!dateStr || !key) return false; return reportMode === 'daily' ? dateStr === key : dateStr.slice(0,7) === key; }
+function daysBetween(a, b){ return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 86400000); }
+function reportKey(){ return document.getElementById(reportMode === 'daily' ? 'reportDate' : 'reportMonth').value; }
+function getReportData(){
+  const key = reportKey();
+  const reported = orders.filter(o=>inPeriod(o.date, key)).sort((a,b)=> (a.date||'').localeCompare(b.date||'') || a.room - b.room);
+  const completed = orders.filter(o=>o.status === 'done' && inPeriod(o.completed_date, key))
+    .sort((a,b)=> (a.completed_date||'').localeCompare(b.completed_date||'') || a.room - b.room);
+  const carried = completed.filter(o=>!inPeriod(o.date, key));   // reported earlier, finished in this period
+  return {key, reported, completed, carried};
+}
+function reportTableHTML(list){
+  const head = `<tr><th>${t('colOrder')}</th><th>${t('colRoom')}</th><th>${t('colDate')}</th><th>${t('colCompleted')}</th><th>${t('colType')}</th><th>${t('colCategory')}</th><th>${t('colPriority')}</th><th>${t('colStatus')}</th><th>${t('colTech')}</th><th>${t('colCost')}</th><th>${t('colLoggedBy')}</th></tr>`;
+  const rows = list.map(o=>`<tr><td>#${shortId(o.id)}</td><td>${o.room}</td><td>${fmtDate(o.date)}</td><td>${fmtDate(o.completed_date)}</td>
+    <td>${escapeHtml(o.issue_type)||'—'}</td><td>${escapeHtml(o.category)||'—'}</td>
+    <td><span class="pill ${priClass(o.priority)}">${priLabel(o.priority)}</span></td>
+    <td><span class="pill ${statusClass(o.status)}">${statusLabel(o.status)}</span></td>
+    <td>${escapeHtml(o.technician)||'—'}</td><td>${o.cost ? o.cost + ' AED' : '—'}</td><td>${escapeHtml(o.created_by_name)||'—'}</td></tr>`).join('');
+  return `<thead>${head}</thead><tbody>${rows}</tbody>`;
+}
+function groupRows(list, keyFn){
+  const m = new Map();
+  list.forEach(o=>{
+    const k = keyFn(o); const r = m.get(k) || {jobs:0, done:0, cost:0};
+    r.jobs++; if(o.status === 'done') r.done++; r.cost += Number(o.cost) || 0; m.set(k, r);
+  });
+  return [...m.entries()];
+}
+function miniTable(title, headers, rows){
+  const head = headers.map((x,i)=>`<th${i ? ' class="num"' : ''}>${x}</th>`).join('');
+  const body = rows.map(r=>`<tr>${r.map((c,i)=>`<td${i ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`).join('');
+  return `<div class="panel mini"><h3>${title}</h3><div class="tbl-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
 function renderReport(){
-  const date = document.getElementById('reportDate').value;
-  document.getElementById('reportDateLabel').textContent = `${t('reportFor')} ${date}`;
-  const list = orders.filter(o=>o.date===date).sort((a,b)=>a.room-b.room);
-  const totalCost = list.reduce((s,o)=>s+(Number(o.cost)||0),0);
-  const highCount = list.filter(o=>o.priority==='high').length;
-  document.getElementById('reportCards').innerHTML = `
-    <div class="card blue"><div class="n">${list.length}</div><div class="l">${t('reportTotal')}</div></div>
-    <div class="card red"><div class="n">${highCount}</div><div class="l">${t('reportHigh')}</div></div>
-    <div class="card amber"><div class="n">${totalCost}</div><div class="l">${t('reportCost')} (AED)</div></div>`;
-  document.getElementById('reportTable').innerHTML = ordersTableHTML(list, false);
-  document.getElementById('reportEmpty').style.display = list.length ? 'none' : 'block';
-  document.getElementById('reportEmpty').textContent = t('noOrdersDay');
+  const body = document.getElementById('reportBody');
+  if(!body) return;
+  const {key, reported, completed, carried} = getReportData();
+  if(!key){ body.innerHTML = `<div class="panel"><div class="empty">${t('repPick')}</div></div>`; return; }
+
+  const money = n => Number(n).toLocaleString('en-US');
+  const stillOpen = reported.filter(o=>OPEN_STATUSES.includes(o.status)).length;
+  const high = reported.filter(o=>o.priority === 'high').length;
+  const cost = reported.reduce((s,o)=> s + (Number(o.cost) || 0), 0);
+  const spans = completed.filter(o=>o.date && o.completed_date).map(o=> daysBetween(o.date, o.completed_date));
+  const avg = spans.length ? (spans.reduce((s,x)=>s+x,0) / spans.length).toFixed(1) : '—';
+
+  const title = reportMode === 'daily' ? t('repDailyTitle') : t('repMonthlyTitle');
+  const label = reportMode === 'daily' ? fmtLongDate(key) : fmtMonthLabel(key);
+  const generated = new Date().toLocaleString(localeTag(), {dateStyle:'medium', timeStyle:'short'});
+
+  let html = `<div class="panel"><div class="report-head"><div><h2>${title}</h2>
+      <div class="report-title">${escapeHtml(label)} · ${t('title')}</div></div>
+      <div class="report-title">${t('repGenerated')}: ${escapeHtml(generated)}</div></div>
+    <div class="cards">
+      <div class="card blue"><div class="n">${reported.length}</div><div class="l">${t('repNew')}</div></div>
+      <div class="card teal"><div class="n">${completed.length}</div><div class="l">${t('repCompleted')}</div></div>
+      <div class="card red"><div class="n">${stillOpen}</div><div class="l">${t('repOpen')}</div></div>
+      <div class="card amber"><div class="n">${high}</div><div class="l">${t('repHigh')}</div></div>
+      <div class="card amber"><div class="n">${money(cost)}</div><div class="l">${t('repCost')}</div></div>
+      <div class="card grey"><div class="n">${avg}</div><div class="l">${t('repAvgDays')}</div></div>
+    </div></div>`;
+
+  // breakdowns of the jobs reported in this period
+  const statuses = ['pending','progress','onhold','done','cancelled'];
+  const byStatus = statuses.map(s=> [`<span class="pill ${statusClass(s)}">${statusLabel(s)}</span>`, reported.filter(o=>o.status === s).length]);
+  const byPriority = ['high','med','low'].map(p=> [`<span class="pill ${priClass(p)}">${priLabel(p)}</span>`, reported.filter(o=>o.priority === p).length]);
+  const byJobs = (x,y)=> y[1].jobs - x[1].jobs || String(x[0]).localeCompare(String(y[0]));
+  const grouped = (keyFn)=> groupRows(reported, keyFn).sort(byJobs).map(([k,r])=> [escapeHtml(k), r.jobs, r.done, money(r.cost)]);
+  const byFloor = groupRows(reported, o=> Math.floor(o.room / 100)).sort((x,y)=> x[0] - y[0]).map(([k,r])=> [k, r.jobs, r.done, money(r.cost)]);
+  const cols = [t('repJobs'), t('repDone'), t('repCostCol')];
+  html += `<div class="report-grid">
+    ${miniTable(t('repByStatus'), [t('colStatus'), t('repJobs')], byStatus)}
+    ${miniTable(t('repByPriority'), [t('colPriority'), t('repJobs')], byPriority)}
+    ${reported.length ? miniTable(t('repByCategory'), [t('colCategory')].concat(cols), grouped(o=> o.category || '—')) : ''}
+    ${reported.length ? miniTable(t('repByTech'), [t('colTech')].concat(cols), grouped(o=> (o.technician || '').trim() || t('repUnassigned'))) : ''}
+    ${reported.length ? miniTable(t('repByFloor'), [t('repFloor')].concat(cols), byFloor) : ''}
+  </div>`;
+
+  // monthly: jobs per day
+  if(reportMode === 'monthly'){
+    const p = key.split('-').map(Number), days = new Date(p[0], p[1], 0).getDate();
+    const rep = Array(days + 1).fill(0), com = Array(days + 1).fill(0);
+    reported.forEach(o=>{ rep[parseInt(o.date.slice(8,10), 10)]++; });
+    completed.forEach(o=>{ com[parseInt(o.completed_date.slice(8,10), 10)]++; });
+    const max = Math.max(1, ...rep, ...com);
+    let busy = 0; for(let d = 1; d <= days; d++){ if(rep[d] > rep[busy]) busy = d; }
+    const bar = (v,cls)=> `<span class="bar ${cls}" style="height:${v ? Math.max(4, Math.round(v / max * 100)) : 0}%"></span>`;
+    let cols2 = '';
+    for(let d = 1; d <= days; d++){
+      cols2 += `<div class="bar-col" title="${d}: ${t('repLegendReported')} ${rep[d]} · ${t('repLegendCompleted')} ${com[d]}"><div class="bar-pair">${bar(rep[d],'r')}${bar(com[d],'c')}</div><div class="bar-day">${d}</div></div>`;
+    }
+    const busiest = busy ? `${t('repBusiest')}: ${new Date(p[0], p[1]-1, busy).toLocaleDateString(localeTag(), {day:'numeric', month:'long'})} (${rep[busy]})` : '';
+    html += `<div class="panel"><h2>${t('repActivity')}</h2>
+      <div class="chart-legend"><span><i style="background:var(--blue)"></i>${t('repLegendReported')}</span><span><i style="background:var(--teal)"></i>${t('repLegendCompleted')}</span><span>${escapeHtml(busiest)}</span></div>
+      <div class="bars">${cols2}</div></div>`;
+  }
+
+  const listTitle = reportMode === 'daily' ? t('repListDaily') : t('repListMonthly');
+  html += `<div class="panel" style="padding:0;"><h2 class="panel-title">${listTitle} (${reported.length})</h2>` +
+    (reported.length ? `<div class="tbl-wrap"><table>${reportTableHTML(reported)}</table></div>` : `<div class="empty">${t('repNone')}</div>`) + `</div>`;
+  if(carried.length){
+    html += `<div class="panel" style="padding:0;"><h2 class="panel-title">${t('repCarried')} (${carried.length})</h2><div class="tbl-wrap"><table>${reportTableHTML(carried)}</table></div></div>`;
+  }
+  body.innerHTML = html;
+}
+
+function setReportMode(mode){
+  reportMode = mode;
+  document.getElementById('repModeDaily').classList.toggle('active', mode === 'daily');
+  document.getElementById('repModeMonthly').classList.toggle('active', mode === 'monthly');
+  document.getElementById('reportDate').style.display = mode === 'daily' ? '' : 'none';
+  document.getElementById('reportMonth').style.display = mode === 'monthly' ? '' : 'none';
+  renderReport();
+}
+
+function exportReportCsv(){
+  const {key, reported, completed} = getReportData();
+  const seen = new Set(), rows = [];
+  reported.concat(completed).forEach(o=>{ if(!seen.has(o.id)){ seen.add(o.id); rows.push(o); } });
+  const head = ['ID','Apartment','Apartment type','Date reported','Date completed','Category','Issue','Priority','Status','Technician','Cost (AED)','Notes','Logged by','Last updated by'];
+  const q = v => { let s = String(v == null ? '' : v); if(/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const lines = [head.map(q).join(',')].concat(rows.map(o=> [shortId(o.id), o.room, roomType(o.room), o.date||'', o.completed_date||'',
+    o.category||'', o.issue_type||'', o.priority||'', o.status||'', o.technician||'', Number(o.cost)||0, o.notes||'',
+    o.created_by_name||'', o.updated_by_name||''].map(q).join(',')));
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `hotel-maintenance-${reportMode}-${key || 'report'}.csv`;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=> URL.revokeObjectURL(link.href), 1000);
 }
 
 function render(){
@@ -638,6 +785,10 @@ document.getElementById('statusFilter').addEventListener('change', (e)=>{ active
 document.getElementById('priorityFilter').addEventListener('change', (e)=>{ activePriorityFilter = e.target.value; renderOrders(); });
 document.getElementById('roomTypeFilter').addEventListener('change', (e)=>{ activeRoomTypeFilter = e.target.value; renderRooms(); });
 document.getElementById('reportDate').addEventListener('change', renderReport);
+document.getElementById('reportMonth').addEventListener('change', renderReport);
+document.getElementById('repModeDaily').addEventListener('click', ()=> setReportMode('daily'));
+document.getElementById('repModeMonthly').addEventListener('click', ()=> setReportMode('monthly'));
+document.getElementById('exportCsvBtn').addEventListener('click', exportReportCsv);
 document.getElementById('printBtn').addEventListener('click', ()=> window.print());
 
 const modalBg = document.getElementById('modalBg');
@@ -664,7 +815,7 @@ function openModal(id){
   }else{
     document.getElementById('editId').value = '';
     document.getElementById('fRoom').value = rooms.length ? rooms[0].number : '';
-    document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('fDate').value = localToday();
     document.getElementById('fCategory').value = CATEGORIES[0];
     document.getElementById('fPriority').value = 'med';
     document.getElementById('fType').value = '';
@@ -693,7 +844,7 @@ document.getElementById('saveBtn').addEventListener('click', async ()=>{
     status: document.getElementById('fStatus').value,
     cost: parseFloat(document.getElementById('fCost').value)||0,
     technician: document.getElementById('fTech').value,
-    completed_date: document.getElementById('fCompleted').value || null,
+    completed_date: document.getElementById('fCompleted').value || (document.getElementById('fStatus').value === 'done' ? localToday() : null),
     notes: document.getElementById('fNotes').value
   };
   closeModal();

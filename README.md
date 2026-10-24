@@ -110,3 +110,14 @@ Every work order records who logged it and who last updated it (while sign-in is
 ## Keeping Supabase awake
 
 Free Supabase projects pause after a week without activity. `vercel.json` schedules a daily call to `/api/health?db=1`, which reads one row, so the database stays active.
+
+## Reports
+
+The **Reports** tab has a **Daily / Monthly** switch.
+
+- **Summary:** new jobs, jobs completed in the period (including older jobs finished in it), jobs still open, high-priority jobs, total cost, and average days to complete.
+- **Breakdowns:** by status, priority, category, technician and floor. Monthly reports add a day-by-day activity chart.
+- **Job list:** every job reported in the period, plus older jobs that were completed in it.
+- **Export CSV** (opens in Excel, Arabic text supported) and **Print / Save PDF**.
+
+Dates use each person's local time zone.

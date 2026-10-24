@@ -118,3 +118,31 @@ tr:last-child td{border-bottom:none;}
 .auth-intro{font-size:13px;color:var(--ink-dim);margin:0 0 16px;}
 .auth-error{color:var(--red);font-size:12.5px;font-weight:600;min-height:1.2em;margin-top:4px;}
 .you-tag{font-size:10.5px;color:var(--ink-dim);margin-inline-start:6px;}
+
+/* ---- Reports ---- */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);}
+.seg-btn{border:none;background:none;color:var(--ink-dim);font-size:13px;font-weight:600;padding:8px 14px;cursor:pointer;}
+.seg-btn.active{background:var(--ink);color:var(--bg);}
+.toolbar input[type=month]{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 10px;font-size:13px;}
+.report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px;}
+.report-grid .panel{margin-bottom:0;padding:14px;}
+.mini h3{font-size:13px;margin:0 0 10px;font-weight:700;}
+.mini td.num,.mini th.num{text-align:end;font-variant-numeric:tabular-nums;}
+.panel-title{padding:16px 18px 8px;margin:0 !important;font-size:14.5px;font-weight:700;}
+.bars{display:flex;gap:3px;align-items:flex-end;height:130px;overflow-x:auto;padding-bottom:2px;}
+.bar-col{flex:1;min-width:14px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;}
+.bar-pair{display:flex;align-items:flex-end;gap:1px;height:104px;width:100%;justify-content:center;}
+.bar{width:45%;max-width:10px;border-radius:2px 2px 0 0;}
+.bar.r{background:var(--blue);} .bar.c{background:var(--teal);}
+.bar-day{font-size:9.5px;color:var(--ink-dim);}
+.chart-legend{display:flex;gap:16px;font-size:12px;color:var(--ink-dim);margin-bottom:10px;flex-wrap:wrap;}
+.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px;}
+@media print{
+  :root:root:root{--bg:#fff;--panel:#fff;--panel-2:#f6f6f6;--ink:#111;--ink-dim:#555;--line:#d0d0d0;
+    --amber:#8a5200;--teal:#14675b;--red:#a12f10;--blue:#244f7a;
+    --amber-soft:#fbebd3;--teal-soft:#dcf0ea;--red-soft:#f7dfd5;--blue-soft:#e1eaf3;}
+  #view-report table{font-size:10.5px;}
+  #view-report th, #view-report td{padding:5px 6px;white-space:normal;}
+  .report-grid{grid-template-columns:repeat(2,1fr);}
+  .panel{break-inside:avoid;}
+}

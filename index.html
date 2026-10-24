@@ -76,20 +76,16 @@
 
   <section class="view" id="view-report">
     <div class="toolbar">
+      <div class="seg">
+        <button type="button" class="seg-btn active" id="repModeDaily" data-t="reportDaily">Daily</button>
+        <button type="button" class="seg-btn" id="repModeMonthly" data-t="reportMonthly">Monthly</button>
+      </div>
       <input type="date" id="reportDate">
+      <input type="month" id="reportMonth" style="display:none;">
+      <button class="btn-ghost" id="exportCsvBtn" type="button" data-t="exportCsv">Export CSV</button>
       <button class="btn-ghost" id="printBtn" type="button" data-t="printReport">Print / Save PDF</button>
     </div>
-    <div class="panel">
-      <div class="report-head">
-        <div>
-          <h2 id="reportHeading" data-t="tabReport">Daily Report</h2>
-          <div class="report-title" id="reportDateLabel"></div>
-        </div>
-      </div>
-      <div class="cards" id="reportCards"></div>
-      <div class="tbl-wrap"><table id="reportTable"></table></div>
-      <div class="empty" id="reportEmpty" style="display:none;" data-t="noOrders">No work orders match your filters.</div>
-    </div>
+    <div id="reportBody"></div>
   </section>
 
   <section class="view" id="view-types">

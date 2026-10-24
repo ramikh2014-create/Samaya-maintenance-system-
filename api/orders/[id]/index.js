@@ -32,10 +32,9 @@ module.exports = withAuth(async (req, res, { supabase, auth }) => {
     if (action !== 'close' && action !== 'reopen') {
       return res.status(400).json({ error: "action must be 'close' or 'reopen'" });
     }
-    const patch =
-      action === 'close'
-        ? { status: 'done', completed_date: new Date().toISOString().slice(0, 10) }
-        : { status: 'pending' };
+    const given = (req.body || {}).completed_date;
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(given || '') ? given : new Date().toISOString().slice(0, 10);
+    const patch = action === 'close' ? { status: 'done', completed_date: today } : { status: 'pending', completed_date: null };
     patch.updated_at = new Date().toISOString();
     patch.updated_by_name = auth.profile.full_name;
     const { data, error } = await supabase.from('orders').update(patch).eq('id', id).select().single();
