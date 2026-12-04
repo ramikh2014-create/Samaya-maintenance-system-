@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hotel Maintenance Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">HM</div>
+      <div>
+        <h1 data-t="title">Hotel Maintenance Console</h1>
+        <div class="sub" data-t="subtitle">211 apartments · work order tracking</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="user-chip" id="userChip" style="display:none"><span id="userName"></span> <span class="role-pill" id="userRole"></span></span>
+      <span class="sync-badge" id="syncBadge">•</span>
+      <button class="lang-toggle" id="langBtn" type="button">العربية</button>
+      <button class="lang-toggle" id="logoutBtn" type="button" style="display:none" data-t="signOut">Sign out</button>
+      <button class="btn-primary" id="newOrderBtn" type="button" data-t="newOrder">+ New order</button>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-view="dashboard" data-t="tabDashboard">Dashboard</button>
+    <button class="tab-btn" data-view="orders" data-t="tabOrders">Work Orders</button>
+    <button class="tab-btn" data-view="open" data-t="tabOpen">Open Tasks</button>
+    <button class="tab-btn" data-view="rooms" data-t="tabRooms">Rooms</button>
+    <button class="tab-btn" data-view="store" data-t="tabStore">Store &amp; Inventory</button>
+    <button class="tab-btn" data-view="report" data-t="tabReport">Daily Report</button>
+    <button class="tab-btn" data-view="types" data-t="tabTypes">Types Reference</button>
+    <button class="tab-btn admin-only" data-view="employees" data-t="tabEmployees" style="display:none">Employees</button>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <section class="view active" id="view-dashboard">
+    <div class="cards" id="statCards"></div>
+    <div class="panel">
+      <h2 data-t="priorityBreakdown">Priority breakdown</h2>
+      <div id="priorityRows"></div>
+    </div>
+    <div class="panel">
+      <h2 data-t="floorSummary">Floor summary</h2>
+      <div class="tbl-wrap"><table id="floorTable"></table></div>
+    </div>
+    <div class="panel">
+      <h2 data-t="recentActivity">Recent work orders</h2>
+      <div class="tbl-wrap"><table id="recentTable"></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-orders">
+    <div class="toolbar">
+      <input type="text" id="searchBox" placeholder="Search by room, technician, note..." data-t-ph="searchPlaceholder">
+      <select id="statusFilter"></select>
+      <select id="priorityFilter"></select>
+    </div>
+    <div class="panel" style="padding:0;">
+      <div class="tbl-wrap"><table id="ordersTable"></table></div>
+      <div class="empty" id="ordersEmpty" style="display:none;" data-t="noOrders">No work orders match your filters.</div>
+    </div>
+  </section>
+
+  <section class="view" id="view-open">
+    <div class="panel" style="padding:0;">
+      <div class="tbl-wrap"><table id="openTable"></table></div>
+      <div class="empty" id="openEmpty" style="display:none;" data-t="noOpen">No open tasks.</div>
+    </div>
+  </section>
+
+  <section class="view" id="view-store">
+    <div class="toolbar">
+      <input type="text" id="stSearch" placeholder="Search item, code, room, person…" data-t-ph="stSearchPh">
+      <select id="stFilter"></select>
+      <button class="btn-primary" id="stIssueBtn" type="button" data-t="stIssue">Issue</button>
+      <button class="btn-ghost" id="stReceiveBtn" type="button" data-t="stReceive">Receive</button>
+      <button class="btn-ghost" id="stReturnBtn" type="button" data-t="stReturn">Return</button>
+      <button class="btn-ghost" id="stAdjustBtn" type="button" data-t="stAdjust" style="display:none">Adjust</button>
+      <button class="btn-ghost" id="stNewItemBtn" type="button" data-t="stNewItem" style="display:none">+ Item</button>
+    </div>
+    <div class="panel" style="padding:0;">
+      <div class="tbl-wrap"><table id="stockTable"></table></div>
+      <div class="empty" id="stockEmpty" style="display:none;"></div>
+    </div>
+    <div class="panel">
+      <h2 data-t="stLog">Movement log</h2>
+      <div class="toolbar"><input type="text" id="mvSearch" placeholder="Search item, code, room, person…" data-t-ph="stSearchPh"></div>
+      <div class="tbl-wrap"><table id="moveTable"></table></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-rooms">
+    <div class="toolbar">
+      <select id="roomTypeFilter"></select>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--teal-soft);"></i><span data-t="legendNone">No open issues</span></span>
+      <span><i style="background:var(--amber-soft);"></i><span data-t="legendProgress">In progress</span></span>
+      <span><i style="background:var(--red-soft);"></i><span data-t="legendPending">Pending</span></span>
+    </div>
+    <div class="rooms-grid" id="roomsGrid"></div>
+  </section>
+
+  <section class="view" id="view-report">
+    <div class="toolbar">
+      <div class="seg">
+        <button type="button" class="seg-btn active" id="repModeDaily" data-t="reportDaily">Daily</button>
+        <button type="button" class="seg-btn" id="repModeMonthly" data-t="reportMonthly">Monthly</button>
+      </div>
+      <input type="date" id="reportDate">
+      <input type="month" id="reportMonth" style="display:none;">
+      <button class="btn-ghost" id="exportCsvBtn" type="button" data-t="exportCsv">Export CSV</button>
+      <button class="btn-ghost" id="printBtn" type="button" data-t="printReport">Print / Save PDF</button>
+    </div>
+    <div id="reportBody"></div>
+  </section>
+
+  <section class="view" id="view-types">
+    <div id="typesList"></div>
+  </section>
+
+  <section class="view" id="view-employees">
+    <div class="panel" style="padding:16px;">
+      <label style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:13.5px;cursor:pointer;">
+        <input type="checkbox" id="requireLoginToggle" style="width:18px;height:18px;">
+        <span data-t="requireLogin">Require sign-in</span>
+      </label>
+      <div class="meta" data-t="requireLoginHint">When on, everyone must sign in with a username and password.</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn-primary" id="addEmployeeBtn" type="button" data-t="empAdd">+ Add employee</button>
+    </div>
+    <div class="panel" style="padding:0;">
+      <div class="tbl-wrap"><table id="employeesTable"></table></div>
+      <div class="empty" id="employeesEmpty" style="display:none;" data-t="empNone">No employees yet.</div>
+    </div>
+  </section>
+
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle" data-t="newOrderTitle">New work order</h3>
+    <input type="hidden" id="editId">
+    <div class="row2">
+      <div class="field">
+        <label data-t="fRoom">Apartment number</label>
+        <select id="fRoom"></select>
+      </div>
+      <div class="field">
+        <label data-t="fDate">Date reported</label>
+        <input type="date" id="fDate">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label data-t="fCategory">Category</label>
+        <select id="fCategory"></select>
+      </div>
+      <div class="field">
+        <label data-t="fPriority">Priority</label>
+        <select id="fPriority">
+          <option value="high">High</option>
+          <option value="med" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label data-t="fType">Issue / maintenance type</label>
+      <input type="text" id="fType" placeholder="e.g. Water leak fix">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label data-t="fStatus">Status</label>
+        <select id="fStatus">
+          <option value="pending" selected>Pending</option>
+          <option value="progress">In progress</option>
+          <option value="onhold">On hold</option>
+          <option value="done">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="field">
+        <label data-t="fCost">Cost (AED)</label>
+        <input type="number" id="fCost" min="0" placeholder="0">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label data-t="fTech">Technician</label>
+        <input type="text" id="fTech" placeholder="Name">
+      </div>
+      <div class="field">
+        <label data-t="fCompleted">Completion date</label>
+        <input type="date" id="fCompleted">
+      </div>
+    </div>
+    <div class="field">
+      <label data-t="fNotes">Notes</label>
+      <textarea id="fNotes"></textarea>
+    </div>
+    <div class="meta" id="orderMeta"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="deleteBtn" type="button" style="display:none;color:var(--red);" data-t="delete">Delete</button>
+      <button class="btn-ghost" id="cancelBtn" type="button" data-t="cancel">Cancel</button>
+      <button class="btn-primary" id="saveBtn" type="button" data-t="save">Save order</button>
+    </div>
+    <div class="hint" data-t="storageHint">Live and shared with everyone using this app.</div>
+  </div>
+</div>
+
+<div class="modal-bg" id="roomModalBg">
+  <div class="modal small">
+    <h3 id="roomModalTitle">Room</h3>
+    <div class="field">
+      <label data-t="roomType">Apartment type</label>
+      <select id="roomTypeSelect">
+        <option value="Studio">Studio</option>
+        <option value="1BR">One-Bedroom</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="roomCancelBtn" type="button" data-t="cancel">Cancel</button>
+      <button class="btn-primary" id="roomViewOrdersBtn" type="button" data-t="viewOrders">View work orders</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="empModalBg">
+  <div class="modal">
+    <h3 id="empModalTitle" data-t="empNewTitle">New employee</h3>
+    <input type="hidden" id="empId">
+    <div class="field">
+      <label data-t="fullName">Full name</label>
+      <input type="text" id="empName">
+    </div>
+    <div class="field">
+      <label data-t="username">Username</label>
+      <input type="text" id="empEmail" autocapitalize="none" autocomplete="off">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label data-t="password">Password</label>
+        <input type="password" id="empPassword" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label data-t="empRole">Role</label>
+        <select id="empRole">
+          <option value="staff">Limited access</option>
+          <option value="admin">Full access</option>
+        </select>
+      </div>
+    </div>
+    <div class="meta" id="empPwHint"></div>
+    <div class="auth-error" id="empError"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="empDeleteBtn" type="button" style="display:none;color:var(--red);" data-t="delete">Delete</button>
+      <button class="btn-ghost" id="empCancelBtn" type="button" data-t="cancel">Cancel</button>
+      <button class="btn-primary" id="empSaveBtn" type="button" data-t="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="auth-bg open" id="authBg">
+  <div class="auth-card">
+    <div class="brand" style="margin-bottom:18px;">
+      <div class="mark">HM</div>
+      <div>
+        <h1 data-t="title">Hotel Maintenance Console</h1>
+        <div class="sub" data-t="subtitle">211 apartments · work order tracking</div>
+      </div>
+    </div>
+    <h2 id="authTitle"></h2>
+    <p class="auth-intro" id="authIntro"></p>
+    <div class="field" id="setupCodeField" style="display:none">
+      <label data-t="setupCode">Setup code</label>
+      <input type="password" id="aCode" autocomplete="off">
+    </div>
+    <div class="field" id="nameField" style="display:none">
+      <label data-t="fullName">Full name</label>
+      <input type="text" id="aName" autocomplete="name">
+    </div>
+    <div class="field">
+      <label data-t="username">Username</label>
+      <input type="text" id="aEmail" autocapitalize="none" autocomplete="username">
+    </div>
+    <div class="field">
+      <label data-t="password">Password</label>
+      <input type="password" id="aPassword" autocomplete="current-password">
+    </div>
+    <div class="auth-error" id="authError"></div>
+    <button class="btn-primary" id="authSubmit" type="button" style="width:100%;margin-top:6px;"></button>
+    <div style="text-align:center;margin-top:14px;">
+      <button class="lang-toggle" id="authLang" type="button">العربية</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="stModalBg"><div class="modal">
+  <h3 id="stModalTitle"></h3><div id="stModalBody"></div>
+  <div id="stModalErr" style="color:var(--red);font-size:12.5px;min-height:16px;margin-bottom:8px;"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;">
+    <button class="btn-ghost" id="stCancel" type="button" data-t="stCancel">Cancel</button>
+    <button class="btn-primary" id="stSave" type="button" data-t="stSave">Save</button>
+  </div></div></div>
+<datalist id="stRoomList"></datalist>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
