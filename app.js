@@ -1,6 +1,6 @@
 const I18N = {
   en:{ title:"Hotel Maintenance Console", subtitle:"211 apartments · work order tracking",
-    newOrder:"+ New order", tabDashboard:"Dashboard", tabOrders:"Work Orders", tabRooms:"Rooms", tabReport:"Reports", tabTypes:"Types Reference",
+    newOrder:"+ New order", tabDashboard:"Dashboard", tabOrders:"Work Orders", tabRooms:"Rooms", tabReport:"Reports", tabTypes:"Types Reference", tabOpen:"Open Tasks", floorSummary:"Floor summary", noOpen:"No open tasks.", colFloor:"Floor", colUnits:"Units", colUpdated:"Last update", colDays:"Days open",
     priorityBreakdown:"Priority breakdown", recentActivity:"Recent work orders",
     searchPlaceholder:"Search by room, technician, note...", noOrders:"No work orders match your filters.",
     legendNone:"No open issues", legendProgress:"In progress", legendPending:"Pending",
@@ -25,7 +25,7 @@ const I18N = {
     saveError:"Could not save. Please check your connection and try again."
   },
   ar:{ title:"نظام إدارة صيانة الفندق", subtitle:"٢١١ شقة · تتبع أوامر العمل",
-    newOrder:"+ طلب جديد", tabDashboard:"لوحة التحكم", tabOrders:"سجل الأعمال", tabRooms:"الشقق", tabReport:"التقارير", tabTypes:"مرجع الأنواع",
+    newOrder:"+ طلب جديد", tabDashboard:"لوحة التحكم", tabOrders:"سجل الأعمال", tabRooms:"الشقق", tabReport:"التقارير", tabTypes:"مرجع الأنواع", tabOpen:"المهام المفتوحة", floorSummary:"ملخص الطوابق", noOpen:"لا توجد مهام مفتوحة.", colFloor:"الطابق", colUnits:"الشقق", colUpdated:"آخر تحديث", colDays:"أيام مفتوح",
     priorityBreakdown:"توزيع الأولويات", recentActivity:"أحدث أوامر العمل",
     searchPlaceholder:"ابحث برقم الشقة، الفني، الملاحظات...", noOrders:"لا توجد أوامر عمل مطابقة.",
     legendNone:"لا يوجد أعطال", legendProgress:"قيد التنفيذ", legendPending:"معلقة",
@@ -50,6 +50,9 @@ const I18N = {
     saveError:"تعذّر الحفظ. يرجى التحقق من الاتصال والمحاولة مرة أخرى."
   }
 };
+
+Object.assign(I18N.en, {"tabStore": "Store & Inventory", "stSearchPh": "Search item, code, room, person…", "stAll": "All items", "stLow": "Low stock", "stPend": "Issued, not installed", "stIssue": "Issue", "stReceive": "Receive", "stReturn": "Return", "stAdjust": "Adjust", "stNewItem": "+ Item", "stLog": "Movement log (cannot be edited or deleted)", "stNoItems": "No items yet. An admin can add the first item.", "kCode": "Code", "kItem": "Item", "kOnHand": "On hand", "kMin": "Min", "kIssued": "Issued", "kPendInst": "Not installed", "kLoc": "Location", "kWhen": "When", "kKind": "Type", "kQty": "Qty", "kWho": "By", "kInst": "Installed", "kRecRef": "Recipient / ref.", "kReceive": "Received", "kIssue": "Issued", "kReturn": "Returned", "kAdjust": "Adjusted", "markInstalled": "✓ Installed", "stItemF": "Item", "stQty": "Quantity", "stOrderF": "Work order (optional)", "stRoomF": "Room", "stRecipient": "Received by (who takes the material)", "stRef": "Reference (supplier / PO / invoice)", "stNote": "Note", "stNoOrder": "— no work order (room only) —", "stSave": "Save", "stCancel": "Cancel", "stCode": "Item code", "stName": "Name", "stNameAr": "Arabic name", "stCategory": "Category", "stUnit": "Unit (pcs, m, kg…)", "stMin": "Minimum stock", "stLocation": "Shelf / location", "stActive": "Active", "stAdjHint": "Use a negative number to remove stock. A note is required.", "stSelectItem": "Select an item", "stTitle_receive": "Receive stock", "stTitle_issue": "Issue material", "stTitle_return": "Return to store", "stTitle_adjust": "Adjust stock (admin)", "stTitle_item": "Item"});
+Object.assign(I18N.ar, {"tabStore": "المخزن والجرد", "stSearchPh": "ابحث بالصنف أو الكود أو الغرفة أو الشخص…", "stAll": "كل الأصناف", "stLow": "مخزون منخفض", "stPend": "مصروف ولم يُركَّب", "stIssue": "صرف", "stReceive": "استلام", "stReturn": "إرجاع", "stAdjust": "تسوية", "stNewItem": "+ صنف", "stLog": "سجل الحركات (لا يمكن تعديله أو حذفه)", "stNoItems": "لا توجد أصناف بعد. يستطيع المدير إضافة أول صنف.", "kCode": "الكود", "kItem": "الصنف", "kOnHand": "الرصيد", "kMin": "الحد الأدنى", "kIssued": "المصروف", "kPendInst": "لم يُركَّب", "kLoc": "الموقع", "kWhen": "الوقت", "kKind": "النوع", "kQty": "الكمية", "kWho": "المسؤول", "kInst": "التركيب", "kRecRef": "المستلم / المرجع", "kReceive": "استلام", "kIssue": "صرف", "kReturn": "إرجاع", "kAdjust": "تسوية", "markInstalled": "✓ تم التركيب", "stItemF": "الصنف", "stQty": "الكمية", "stOrderF": "أمر العمل (اختياري)", "stRoomF": "الغرفة", "stRecipient": "المستلم (من يأخذ المادة)", "stRef": "المرجع (المورّد / أمر شراء / فاتورة)", "stNote": "ملاحظة", "stNoOrder": "— بدون أمر عمل (غرفة فقط) —", "stSave": "حفظ", "stCancel": "إلغاء", "stCode": "كود الصنف", "stName": "الاسم", "stNameAr": "الاسم بالعربي", "stCategory": "الفئة", "stUnit": "الوحدة (قطعة، متر، كجم…)", "stMin": "الحد الأدنى للمخزون", "stLocation": "الرف / الموقع", "stActive": "فعّال", "stAdjHint": "استخدم رقماً سالباً لإنقاص الرصيد. الملاحظة إلزامية.", "stSelectItem": "اختر صنفاً", "stTitle_receive": "استلام مخزون", "stTitle_issue": "صرف مواد", "stTitle_return": "إرجاع إلى المخزن", "stTitle_adjust": "تسوية المخزون (مدير)", "stTitle_item": "صنف"});
 const I18N_EXTRA = {
   en:{ signIn:"Sign in", signOut:"Sign out", signingIn:"Please wait…",
     loginTitle:"Staff sign in", loginIntro:"Use the account your manager created for you.",
@@ -529,7 +532,7 @@ function ordersTableHTML(list, showActions){
   let head = `<tr>
     <th>${t('colOrder')}</th><th>${t('colRoom')}</th><th>${t('colDate')}</th><th>${t('colType')}</th>
     <th>${t('colCategory')}</th><th>${t('colPriority')}</th><th>${t('colStatus')}</th>
-    <th>${t('colTech')}</th><th>${t('colCost')}</th>${showActions?'<th></th>':''}</tr>`;
+    <th>${t('colTech')}</th><th>${t('colCost')}</th><th>${t('colUpdated')}</th><th>${t('colDays')}</th>${showActions?'<th></th>':''}</tr>`;
   let rows = list.map(o=>{
     const isClosed = o.status==='done' || o.status==='cancelled';
     const quickBtn = isClosed
@@ -545,6 +548,8 @@ function ordersTableHTML(list, showActions){
     <td><span class="pill ${statusClass(o.status)}">${statusLabel(o.status)}</span></td>
     <td>${escapeHtml(o.technician)||'—'}</td>
     <td>${o.cost?o.cost+' AED':'—'}</td>
+    <td>${o.updated_at?String(o.updated_at).slice(0,10):'—'}</td>
+    <td>${isClosed||!o.date?'—':Math.max(0,daysBetween(o.date, localToday()))}</td>
     ${showActions?`<td style="white-space:nowrap;"><span class="icon-btn">✎</span> ${quickBtn}</td>`:''}
   </tr>`;
   }).join('');
@@ -566,17 +571,17 @@ function renderOrders(){
   list.sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   document.getElementById('ordersTable').innerHTML = ordersTableHTML(list, true);
   document.getElementById('ordersEmpty').style.display = list.length? 'none':'block';
-  document.querySelectorAll('.ord-row').forEach(row=>{
+  document.querySelectorAll('#ordersTable .ord-row').forEach(row=>{
     row.addEventListener('click', ()=> openModal(row.getAttribute('data-id')));
   });
-  document.querySelectorAll('.qa-close').forEach(btn=>{
+  document.querySelectorAll('#ordersTable .qa-close').forEach(btn=>{
     btn.addEventListener('click', async (e)=>{
       e.stopPropagation();
       try{ await Orders.close(btn.getAttribute('data-id')); await refreshAll(); }
       catch(err){ alert(t('saveError') + (err && err.message ? '\n' + err.message : '')); }
     });
   });
-  document.querySelectorAll('.qa-reopen').forEach(btn=>{
+  document.querySelectorAll('#ordersTable .qa-reopen').forEach(btn=>{
     btn.addEventListener('click', async (e)=>{
       e.stopPropagation();
       try{ await Orders.reopen(btn.getAttribute('data-id')); await refreshAll(); }
@@ -756,8 +761,155 @@ function exportReportCsv(){
   setTimeout(()=> URL.revokeObjectURL(link.href), 1000);
 }
 
+
+function bindOrderRows(root){
+  root.querySelectorAll('.ord-row').forEach(row=>{ row.addEventListener('click', ()=> openModal(row.getAttribute('data-id'))); });
+  root.querySelectorAll('.qa-close').forEach(btn=>{ btn.addEventListener('click', async (e)=>{ e.stopPropagation();
+    try{ await Orders.close(btn.getAttribute('data-id')); await refreshAll(); }
+    catch(err){ alert(t('saveError') + (err && err.message ? '\n' + err.message : '')); } }); });
+  root.querySelectorAll('.qa-reopen').forEach(btn=>{ btn.addEventListener('click', async (e)=>{ e.stopPropagation();
+    try{ await Orders.reopen(btn.getAttribute('data-id')); await refreshAll(); }
+    catch(err){ alert(t('saveError') + (err && err.message ? '\n' + err.message : '')); } }); });
+}
+
+function renderOpen(){
+  const list = orders.filter(o=>o.status!=='done' && o.status!=='cancelled')
+    .sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+  document.getElementById('openTable').innerHTML = ordersTableHTML(list, true);
+  document.getElementById('openEmpty').style.display = list.length ? 'none' : 'block';
+  bindOrderRows(document.getElementById('openTable'));
+}
+
+function renderFloors(){
+  const floors = {};
+  rooms.forEach(r=>{ const f = Math.floor(r.number/100); (floors[f] = floors[f] || {units:0, n:0, done:0, prog:0, pend:0}).units++; });
+  orders.forEach(o=>{ const f = floors[Math.floor(o.room/100)]; if(!f) return; f.n++;
+    if(o.status==='done') f.done++; else if(o.status==='progress') f.prog++; else if(o.status==='pending') f.pend++; });
+  const keys = Object.keys(floors).map(Number).sort((a,b)=>a-b);
+  const tot = {units:0, n:0, done:0, prog:0, pend:0};
+  const pct = f => f.n ? Math.round(f.done/f.n*100)+'%' : '—';
+  const row = (label, f, strong) => `<tr${strong?' style="font-weight:700"':''}><td>${label}</td><td>${f.units}</td><td>${f.n}</td><td>${f.done}</td><td>${f.prog}</td><td>${f.pend}</td><td>${pct(f)}</td></tr>`;
+  const body = keys.map(k=>{ const f = floors[k]; Object.keys(tot).forEach(x=>tot[x]+=f[x]); return row(k, f, false); }).join('');
+  document.getElementById('floorTable').innerHTML =
+    `<thead><tr><th>${t('colFloor')}</th><th>${t('colUnits')}</th><th>${t('statTotal')}</th><th>${t('statDone')}</th><th>${t('statProgress')}</th><th>${t('statPending')}</th><th>%</th></tr></thead><tbody>${body}${row('Σ', tot, true)}</tbody>`;
+}
+
+// ---------- Store & Inventory Control ----------
+let invItems = [], invMoves = [], invLoaded = false, stModal = null;
+const KIND_PILL = {receive:'done', issue:'progress', return:'onhold', adjust:'cancelled'};
+const KIND_KEY = {receive:'kReceive', issue:'kIssue', return:'kReturn', adjust:'kAdjust'};
+const stNum = n => String(Math.round(Number(n)*100)/100);
+const itemName = i => (lang==='ar' && i.name_ar) ? i.name_ar : i.name;
+const stWhen = d => d ? new Date(d).toLocaleString(lang==='ar'?'ar':'en-GB', {dateStyle:'short', timeStyle:'short'}) : '—';
+
+async function loadStore(){
+  try{
+    const res = await Promise.all([api('/api/inventory?res=items'), api('/api/inventory?res=movements&limit=400')]);
+    invItems = res[0]; invMoves = res[1]; invLoaded = true; renderStore();
+  }catch(err){
+    const e = document.getElementById('stockEmpty'); e.style.display = 'block'; e.textContent = err.message;
+  }
+}
+
+function renderStore(){
+  const adm = isAdmin();
+  document.getElementById('stAdjustBtn').style.display = adm ? '' : 'none';
+  document.getElementById('stNewItemBtn').style.display = adm ? '' : 'none';
+  document.getElementById('stRoomList').innerHTML = rooms.map(r=>`<option value="${r.number}"></option>`).join('');
+  const f = document.getElementById('stFilter'), fv = f.value;
+  f.innerHTML = `<option value="">${t('stAll')}</option><option value="low">${t('stLow')}</option><option value="pend">${t('stPend')}</option>`;
+  f.value = fv;
+  const s = document.getElementById('stSearch').value.trim().toLowerCase();
+  let list = invItems.filter(i=> i.active || Number(i.on_hand) !== 0);
+  if(f.value==='low') list = list.filter(i=> Number(i.min_stock)>0 && Number(i.on_hand)<=Number(i.min_stock));
+  if(f.value==='pend') list = list.filter(i=> Number(i.pending_install)>0);
+  if(s) list = list.filter(i=> [i.code,i.name,i.name_ar,i.category,i.location].join(' ').toLowerCase().includes(s));
+  const empty = document.getElementById('stockEmpty');
+  empty.style.display = (invLoaded && !list.length) ? 'block' : 'none'; empty.textContent = t('stNoItems');
+  document.getElementById('stockTable').innerHTML = list.length ? `<thead><tr><th>${t('kCode')}</th><th>${t('kItem')}</th><th>${t('kOnHand')}</th><th>${t('kMin')}</th><th>${t('kIssued')}</th><th>${t('kPendInst')}</th><th>${t('kLoc')}</th></tr></thead><tbody>${
+    list.map(i=>{ const low = Number(i.min_stock)>0 && Number(i.on_hand)<=Number(i.min_stock);
+      return `<tr class="st-row" data-id="${i.id}" style="${adm?'cursor:pointer;':''}${low?'background:var(--red-soft);':''}"><td>${escapeHtml(i.code)}</td><td>${escapeHtml(itemName(i))}${i.active?'':' ⛔'}</td><td><strong>${stNum(i.on_hand)}</strong> ${escapeHtml(i.unit)}</td><td>${stNum(i.min_stock)}</td><td>${stNum(i.total_issued)}</td><td>${Number(i.pending_install)>0?`<span class="pill progress">${stNum(i.pending_install)}</span>`:'—'}</td><td>${escapeHtml(i.location)||'—'}</td></tr>`; }).join('')}</tbody>` : '';
+  const byId = {}; invItems.forEach(i=> byId[i.id] = i);
+  const ms = document.getElementById('mvSearch').value.trim().toLowerCase();
+  let mv = invMoves;
+  if(ms) mv = mv.filter(m=>{ const i = byId[m.item_id] || {}; return [i.code,i.name,i.name_ar,m.room,shortId(m.order_id),m.recipient,m.reference,m.note,m.performed_by_name].join(' ').toLowerCase().includes(ms); });
+  document.getElementById('moveTable').innerHTML = mv.length ? `<thead><tr><th>${t('kWhen')}</th><th>${t('kItem')}</th><th>${t('kKind')}</th><th>${t('kQty')}</th><th>${t('colRoom')}</th><th>${t('colOrder')}</th><th>${t('kRecRef')}</th><th>${t('kWho')}</th><th>${t('kInst')}</th></tr></thead><tbody>${
+    mv.map(m=>{ const i = byId[m.item_id] || {}; const q = Number(m.qty);
+      const inst = m.kind!=='issue' ? '—' : m.installed ? `✓ ${escapeHtml(m.installed_by_name)}<br><small>${stWhen(m.installed_at)}</small>` : `<button class="btn-ghost st-inst" data-id="${m.id}" type="button">${t('markInstalled')}</button>`;
+      return `<tr><td>${stWhen(m.created_at)}</td><td>${escapeHtml(i.code)} · ${escapeHtml(i.name?itemName(i):'')}</td><td><span class="pill ${KIND_PILL[m.kind]}">${t(KIND_KEY[m.kind])}</span></td><td>${q>0?'+':''}${stNum(q)} ${escapeHtml(i.unit)}</td><td>${m.room||'—'}</td><td>${m.order_id?'#'+shortId(m.order_id):'—'}</td><td>${escapeHtml(m.recipient||m.reference||m.note)||'—'}</td><td>${escapeHtml(m.performed_by_name)}</td><td>${inst}</td></tr>`; }).join('')}</tbody>` : '';
+  document.querySelectorAll('#stockTable .st-row').forEach(r=> r.addEventListener('click', ()=>{ if(isAdmin()) openStModal('item', r.getAttribute('data-id')); }));
+  document.querySelectorAll('#moveTable .st-inst').forEach(b=> b.addEventListener('click', ()=> markInstalled(b.getAttribute('data-id'))));
+}
+
+function openStModal(kind, id){
+  stModal = {kind, id};
+  document.getElementById('stModalTitle').textContent = t('stTitle_'+kind);
+  document.getElementById('stModalErr').textContent = '';
+  const body = document.getElementById('stModalBody');
+  const fld = (label, inner) => `<div class="field"><label>${label}</label>${inner}</div>`;
+  if(kind==='item'){
+    const it = (id && invItems.find(x=>x.id===id)) || {};
+    const v = k => escapeHtml(it[k]==null ? '' : it[k]);
+    body.innerHTML = fld(t('stCode'), `<input id="si_code" value="${v('code')}" ${id?'disabled':''}>`) + fld(t('stName'), `<input id="si_name" value="${v('name')}">`)
+      + fld(t('stNameAr'), `<input id="si_name_ar" dir="rtl" value="${v('name_ar')}">`) + fld(t('stCategory'), `<input id="si_category" value="${v('category')}">`)
+      + fld(t('stUnit'), `<input id="si_unit" value="${v('unit')||'pcs'}">`) + fld(t('stMin'), `<input id="si_min" type="number" min="0" step="any" value="${v('min_stock')||0}">`)
+      + fld(t('stLocation'), `<input id="si_location" value="${v('location')}">`)
+      + (id ? `<div class="field"><label><input type="checkbox" id="si_active" ${it.active?'checked':''} style="width:auto"> ${t('stActive')}</label></div>` : '');
+  } else {
+    const opts = invItems.filter(i=>i.active).map(i=>`<option value="${i.id}">${escapeHtml(i.code)} · ${escapeHtml(itemName(i))} (${stNum(i.on_hand)} ${escapeHtml(i.unit)})</option>`).join('');
+    let h = fld(t('stItemF'), `<select id="sm_item"><option value="">${t('stSelectItem')}</option>${opts}</select>`)
+      + fld(t('stQty'), `<input id="sm_qty" type="number" step="any" ${kind==='adjust'?'':'min="0"'}>`)
+      + (kind==='adjust' ? `<div style="font-size:12px;color:var(--ink-dim);margin:-6px 0 10px;">${t('stAdjHint')}</div>` : '');
+    if(kind==='issue'){
+      const open = orders.filter(o=>o.status!=='done' && o.status!=='cancelled').sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+      h += fld(t('stOrderF'), `<select id="sm_order"><option value="">${t('stNoOrder')}</option>${open.map(o=>`<option value="${o.id}" data-room="${o.room}">#${shortId(o.id)} · ${o.room} · ${escapeHtml(o.issue_type||o.category||'')}</option>`).join('')}</select>`)
+        + fld(t('stRoomF'), `<input id="sm_room" type="number" inputmode="numeric" list="stRoomList">`) + fld(t('stRecipient'), `<input id="sm_recipient">`);
+    }
+    if(kind==='receive') h += fld(t('stRef'), `<input id="sm_ref">`);
+    h += fld(t('stNote'), `<textarea id="sm_note"></textarea>`);
+    body.innerHTML = h;
+    const os = document.getElementById('sm_order');
+    if(os) os.addEventListener('change', ()=>{ const rm = document.getElementById('sm_room'), o = os.selectedOptions[0];
+      rm.value = os.value ? o.getAttribute('data-room') : ''; rm.disabled = !!os.value; });
+  }
+  document.getElementById('stModalBg').classList.add('open');
+}
+
+async function saveStModal(){
+  const kind = stModal.kind, id = stModal.id, err = document.getElementById('stModalErr');
+  const val = x => (document.getElementById(x) || {}).value;
+  err.textContent = '';
+  try{
+    if(kind==='item'){
+      const data = {name:val('si_name'), name_ar:val('si_name_ar'), category:val('si_category'), unit:val('si_unit'), min_stock:val('si_min'), location:val('si_location')};
+      if(id){ data.active = document.getElementById('si_active').checked; await api('/api/inventory?res=items&id='+id, {method:'PATCH', body:JSON.stringify(data)}); }
+      else { data.code = val('si_code'); await api('/api/inventory?res=items', {method:'POST', body:JSON.stringify(data)}); }
+    } else {
+      if(!val('sm_item')) throw new Error(t('stSelectItem'));
+      await api('/api/inventory?res=move', {method:'POST', body:JSON.stringify({item:val('sm_item'), kind, qty:val('sm_qty'), order:val('sm_order')||null, room:val('sm_room')||null, recipient:val('sm_recipient'), reference:val('sm_ref'), note:val('sm_note')})});
+    }
+    document.getElementById('stModalBg').classList.remove('open');
+    await loadStore();
+  }catch(e){ err.textContent = e.message; }
+}
+
+async function markInstalled(id){
+  try{ await api('/api/inventory?res=install', {method:'POST', body:JSON.stringify({id})}); await loadStore(); }
+  catch(e){ alert(e.message); }
+}
+['Issue','Receive','Return','Adjust'].forEach(k=> document.getElementById('st'+k+'Btn').addEventListener('click', ()=> openStModal(k.toLowerCase())));
+document.getElementById('stNewItemBtn').addEventListener('click', ()=> openStModal('item'));
+document.getElementById('stSearch').addEventListener('input', renderStore);
+document.getElementById('stFilter').addEventListener('change', renderStore);
+document.getElementById('mvSearch').addEventListener('input', renderStore);
+document.getElementById('stSave').addEventListener('click', saveStModal);
+document.getElementById('stCancel').addEventListener('click', ()=> document.getElementById('stModalBg').classList.remove('open'));
+
 function render(){
   renderDashboard();
+  renderStore();
+  renderFloors();
+  renderOpen();
   renderOrders();
   renderRooms();
   renderTypes();
@@ -770,6 +922,7 @@ function switchView(name){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.getAttribute('data-view')===name));
   if(name!=='orders') activeRoomFilter = null;
   if(name==='employees') loadEmployees();
+  if(name==='store') loadStore();
 }
 
 document.querySelectorAll('.tab-btn').forEach(b=>{

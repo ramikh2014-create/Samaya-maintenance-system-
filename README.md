@@ -1,6 +1,6 @@
 # Hotel Maintenance Console
 
-A real, database-backed maintenance-tracking app for a 211-apartment property (141 Studio + 70 One-Bedroom, floors 3–15, numbered 301–1508):
+A real, database-backed maintenance-tracking app for a 211-apartment property (141 Studio + 70 One-Bedroom, floors 3–15, numbered 301–1516):
 
 - **Database**: Supabase (Postgres) — tables `rooms` and `orders`, Row Level Security enabled
 - **Backend**: Vercel serverless functions in `/api` — the only thing allowed to talk to the database
@@ -121,3 +121,16 @@ The **Reports** tab has a **Daily / Monthly** switch.
 - **Export CSV** (opens in Excel, Arabic text supported) and **Print / Save PDF**.
 
 Dates use each person's local time zone.
+
+## Store & Inventory Control
+
+A **Store & Inventory** tab tracks materials from receipt to installation in a room.
+
+- **Receive** stock (with a supplier / PO / invoice reference), **Issue** to a work order or a room (a recipient is required),
+  **Return** unused material, and **Adjust** stock (admin only, a note is required).
+- Stock can never go below zero. Every movement records who did it and when. Movements cannot be edited or deleted,
+  so mistakes are corrected with a new movement.
+- Issued material shows as *Not installed* until someone presses **Installed** in the movement log.
+- Items below their minimum stock are highlighted. Items are added and edited by admins.
+- Backend: `api/inventory/index.js` (one function), database tables `inventory_items`, `stock_movements`, view `inventory_balance`
+  and functions `inventory_move` / `inventory_mark_installed` (already applied to the Supabase project).

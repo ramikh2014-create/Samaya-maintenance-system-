@@ -29,7 +29,9 @@
   <nav class="tabs">
     <button class="tab-btn active" data-view="dashboard" data-t="tabDashboard">Dashboard</button>
     <button class="tab-btn" data-view="orders" data-t="tabOrders">Work Orders</button>
+    <button class="tab-btn" data-view="open" data-t="tabOpen">Open Tasks</button>
     <button class="tab-btn" data-view="rooms" data-t="tabRooms">Rooms</button>
+    <button class="tab-btn" data-view="store" data-t="tabStore">Store &amp; Inventory</button>
     <button class="tab-btn" data-view="report" data-t="tabReport">Daily Report</button>
     <button class="tab-btn" data-view="types" data-t="tabTypes">Types Reference</button>
     <button class="tab-btn admin-only" data-view="employees" data-t="tabEmployees" style="display:none">Employees</button>
@@ -43,6 +45,10 @@
     <div class="panel">
       <h2 data-t="priorityBreakdown">Priority breakdown</h2>
       <div id="priorityRows"></div>
+    </div>
+    <div class="panel">
+      <h2 data-t="floorSummary">Floor summary</h2>
+      <div class="tbl-wrap"><table id="floorTable"></table></div>
     </div>
     <div class="panel">
       <h2 data-t="recentActivity">Recent work orders</h2>
@@ -59,6 +65,34 @@
     <div class="panel" style="padding:0;">
       <div class="tbl-wrap"><table id="ordersTable"></table></div>
       <div class="empty" id="ordersEmpty" style="display:none;" data-t="noOrders">No work orders match your filters.</div>
+    </div>
+  </section>
+
+  <section class="view" id="view-open">
+    <div class="panel" style="padding:0;">
+      <div class="tbl-wrap"><table id="openTable"></table></div>
+      <div class="empty" id="openEmpty" style="display:none;" data-t="noOpen">No open tasks.</div>
+    </div>
+  </section>
+
+  <section class="view" id="view-store">
+    <div class="toolbar">
+      <input type="text" id="stSearch" placeholder="Search item, code, room, person…" data-t-ph="stSearchPh">
+      <select id="stFilter"></select>
+      <button class="btn-primary" id="stIssueBtn" type="button" data-t="stIssue">Issue</button>
+      <button class="btn-ghost" id="stReceiveBtn" type="button" data-t="stReceive">Receive</button>
+      <button class="btn-ghost" id="stReturnBtn" type="button" data-t="stReturn">Return</button>
+      <button class="btn-ghost" id="stAdjustBtn" type="button" data-t="stAdjust" style="display:none">Adjust</button>
+      <button class="btn-ghost" id="stNewItemBtn" type="button" data-t="stNewItem" style="display:none">+ Item</button>
+    </div>
+    <div class="panel" style="padding:0;">
+      <div class="tbl-wrap"><table id="stockTable"></table></div>
+      <div class="empty" id="stockEmpty" style="display:none;"></div>
+    </div>
+    <div class="panel">
+      <h2 data-t="stLog">Movement log</h2>
+      <div class="toolbar"><input type="text" id="mvSearch" placeholder="Search item, code, room, person…" data-t-ph="stSearchPh"></div>
+      <div class="tbl-wrap"><table id="moveTable"></table></div>
     </div>
   </section>
 
@@ -270,6 +304,14 @@
   </div>
 </div>
 
+<div class="modal-bg" id="stModalBg"><div class="modal">
+  <h3 id="stModalTitle"></h3><div id="stModalBody"></div>
+  <div id="stModalErr" style="color:var(--red);font-size:12.5px;min-height:16px;margin-bottom:8px;"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;">
+    <button class="btn-ghost" id="stCancel" type="button" data-t="stCancel">Cancel</button>
+    <button class="btn-primary" id="stSave" type="button" data-t="stSave">Save</button>
+  </div></div></div>
+<datalist id="stRoomList"></datalist>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
