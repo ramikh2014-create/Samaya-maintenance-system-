@@ -799,6 +799,8 @@ let invItems = [], invMoves = [], invLoaded = false, stModal = null;
 const KIND_PILL = {receive:'done', issue:'progress', return:'onhold', adjust:'cancelled'};
 const KIND_KEY = {receive:'kReceive', issue:'kIssue', return:'kReturn', adjust:'kAdjust'};
 const stNum = n => String(Math.round(Number(n)*100)/100);
+const itemLabel = i => `${i.code} · ${i.name}${i.name_ar?' · '+i.name_ar:''} — ${stNum(i.on_hand)} ${i.unit}`;
+const itemByLabel = v => invItems.find(i=> i.active && itemLabel(i)===v);
 const itemName = i => (lang==='ar' && i.name_ar) ? i.name_ar : i.name;
 const stWhen = d => d ? new Date(d).toLocaleString(lang==='ar'?'ar':'en-GB', {dateStyle:'short', timeStyle:'short'}) : '—';
 
@@ -826,9 +828,9 @@ function renderStore(){
   if(s) list = list.filter(i=> [i.code,i.name,i.name_ar,i.category,i.location].join(' ').toLowerCase().includes(s));
   const empty = document.getElementById('stockEmpty');
   empty.style.display = (invLoaded && !list.length) ? 'block' : 'none'; empty.textContent = t('stNoItems');
-  document.getElementById('stockTable').innerHTML = list.length ? `<thead><tr><th>${t('kCode')}</th><th>${t('kItem')}</th><th>${t('kOnHand')}</th><th>${t('kMin')}</th><th>${t('kIssued')}</th><th>${t('kPendInst')}</th><th>${t('kLoc')}</th></tr></thead><tbody>${
+  document.getElementById('stockTable').innerHTML = list.length ? `<thead><tr><th>${t('kCode')}</th><th>${t('kItem')}</th><th>${t('stCategory')}</th><th>${t('kOnHand')}</th><th>${t('kMin')}</th><th>${t('kIssued')}</th><th>${t('kPendInst')}</th><th>${t('kLoc')}</th></tr></thead><tbody>${
     list.map(i=>{ const low = Number(i.min_stock)>0 && Number(i.on_hand)<=Number(i.min_stock);
-      return `<tr class="st-row" data-id="${i.id}" style="${adm?'cursor:pointer;':''}${low?'background:var(--red-soft);':''}"><td>${escapeHtml(i.code)}</td><td>${escapeHtml(itemName(i))}${i.active?'':' ⛔'}</td><td><strong>${stNum(i.on_hand)}</strong> ${escapeHtml(i.unit)}</td><td>${stNum(i.min_stock)}</td><td>${stNum(i.total_issued)}</td><td>${Number(i.pending_install)>0?`<span class="pill progress">${stNum(i.pending_install)}</span>`:'—'}</td><td>${escapeHtml(i.location)||'—'}</td></tr>`; }).join('')}</tbody>` : '';
+      return `<tr class="st-row" data-id="${i.id}" style="${adm?'cursor:pointer;':''}${low?'background:var(--red-soft);':''}"><td>${escapeHtml(i.code)}</td><td>${escapeHtml(i.name)}${i.active?'':' ⛔'}<div style="font-size:12px;opacity:.75" dir="rtl">${escapeHtml(i.name_ar||'')}</div></td><td>${escapeHtml(i.category)||'—'}</td><td><strong>${stNum(i.on_hand)}</strong> ${escapeHtml(i.unit)}</td><td>${stNum(i.min_stock)}</td><td>${stNum(i.total_issued)}</td><td>${Number(i.pending_install)>0?`<span class="pill progress">${stNum(i.pending_install)}</span>`:'—'}</td><td>${escapeHtml(i.location)||'—'}</td></tr>`; }).join('')}</tbody>` : '';
   const byId = {}; invItems.forEach(i=> byId[i.id] = i);
   const ms = document.getElementById('mvSearch').value.trim().toLowerCase();
   let mv = invMoves;
@@ -856,8 +858,8 @@ function openStModal(kind, id){
       + fld(t('stLocation'), `<input id="si_location" value="${v('location')}">`)
       + (id ? `<div class="field"><label><input type="checkbox" id="si_active" ${it.active?'checked':''} style="width:auto"> ${t('stActive')}</label></div>` : '');
   } else {
-    const opts = invItems.filter(i=>i.active).map(i=>`<option value="${i.id}">${escapeHtml(i.code)} · ${escapeHtml(itemName(i))} (${stNum(i.on_hand)} ${escapeHtml(i.unit)})</option>`).join('');
-    let h = fld(t('stItemF'), `<select id="sm_item"><option value="">${t('stSelectItem')}</option>${opts}</select>`)
+    const opts = invItems.filter(i=>i.active).map(i=>`<option value="${escapeHtml(itemLabel(i))}"></option>`).join('');
+    let h = fld(t('stItemF'), `<input id="sm_item" list="stItemList" autocomplete="off" placeholder="${t('stSelectItem')}"><datalist id="stItemList">${opts}</datalist>`)
       + fld(t('stQty'), `<input id="sm_qty" type="number" step="any" ${kind==='adjust'?'':'min="0"'}>`)
       + (kind==='adjust' ? `<div style="font-size:12px;color:var(--ink-dim);margin:-6px 0 10px;">${t('stAdjHint')}</div>` : '');
     if(kind==='issue'){
@@ -885,8 +887,9 @@ async function saveStModal(){
       if(id){ data.active = document.getElementById('si_active').checked; await api('/api/inventory?res=items&id='+id, {method:'PATCH', body:JSON.stringify(data)}); }
       else { data.code = val('si_code'); await api('/api/inventory?res=items', {method:'POST', body:JSON.stringify(data)}); }
     } else {
-      if(!val('sm_item')) throw new Error(t('stSelectItem'));
-      await api('/api/inventory?res=move', {method:'POST', body:JSON.stringify({item:val('sm_item'), kind, qty:val('sm_qty'), order:val('sm_order')||null, room:val('sm_room')||null, recipient:val('sm_recipient'), reference:val('sm_ref'), note:val('sm_note')})});
+      const it = itemByLabel(val('sm_item'));
+      if(!it) throw new Error(t('stSelectItem'));
+      await api('/api/inventory?res=move', {method:'POST', body:JSON.stringify({item:it.id, kind, qty:val('sm_qty'), order:val('sm_order')||null, room:val('sm_room')||null, recipient:val('sm_recipient'), reference:val('sm_ref'), note:val('sm_note')})});
     }
     document.getElementById('stModalBg').classList.remove('open');
     await loadStore();
