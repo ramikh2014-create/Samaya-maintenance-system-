@@ -858,8 +858,7 @@ function openStModal(kind, id){
       + fld(t('stLocation'), `<input id="si_location" value="${v('location')}">`)
       + (id ? `<div class="field"><label><input type="checkbox" id="si_active" ${it.active?'checked':''} style="width:auto"> ${t('stActive')}</label></div>` : '');
   } else {
-    const opts = invItems.filter(i=>i.active).map(i=>`<option value="${escapeHtml(itemLabel(i))}"></option>`).join('');
-    let h = fld(t('stItemF'), `<input id="sm_item" list="stItemList" autocomplete="off" placeholder="${t('stSelectItem')}"><datalist id="stItemList">${opts}</datalist>`)
+    let h = fld(t('stItemF'), `<input id="sm_item_q" autocomplete="off" placeholder="${t('stSelectItem')} — ${t('stSearchPh')}"><input type="hidden" id="sm_item"><div id="sm_item_list" style="max-height:210px;overflow:auto;border:1px solid rgba(128,128,128,.35);border-radius:10px;margin-top:6px"></div>`)
       + fld(t('stQty'), `<input id="sm_qty" type="number" step="any" ${kind==='adjust'?'':'min="0"'}>`)
       + (kind==='adjust' ? `<div style="font-size:12px;color:var(--ink-dim);margin:-6px 0 10px;">${t('stAdjHint')}</div>` : '');
     if(kind==='issue'){
@@ -870,6 +869,14 @@ function openStModal(kind, id){
     if(kind==='receive') h += fld(t('stRef'), `<input id="sm_ref">`);
     h += fld(t('stNote'), `<textarea id="sm_note"></textarea>`);
     body.innerHTML = h;
+    const pq = document.getElementById('sm_item_q'), pl = document.getElementById('sm_item_list'), ph = document.getElementById('sm_item');
+    const pshow = ()=>{ const s = pq.value.trim().toLowerCase();
+      const m = invItems.filter(i=> i.active && (!s || [i.code,i.name,i.name_ar,i.category].join(' ').toLowerCase().includes(s))).slice(0,60);
+      pl.innerHTML = m.length ? m.map(i=>`<div class="st-pick" data-id="${i.id}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.2)"><strong>${escapeHtml(i.code)}</strong> · ${escapeHtml(i.name)}<div dir="rtl" style="font-size:12px;opacity:.75">${escapeHtml(i.name_ar||'')} — ${stNum(i.on_hand)} ${escapeHtml(i.unit)}</div></div>`).join('') : '<div style="padding:8px 10px;opacity:.7">—</div>';
+      pl.querySelectorAll('.st-pick').forEach(d=> d.addEventListener('click', ()=>{ const it = invItems.find(x=>x.id===d.getAttribute('data-id')); ph.value = it.id; pq.value = itemLabel(it); pl.innerHTML = ''; })); };
+    pq.addEventListener('input', ()=>{ ph.value = ''; pshow(); });
+    pq.addEventListener('focus', ()=>{ if(!ph.value) pshow(); });
+    pshow();
     const os = document.getElementById('sm_order');
     if(os) os.addEventListener('change', ()=>{ const rm = document.getElementById('sm_room'), o = os.selectedOptions[0];
       rm.value = os.value ? o.getAttribute('data-room') : ''; rm.disabled = !!os.value; });
@@ -887,9 +894,8 @@ async function saveStModal(){
       if(id){ data.active = document.getElementById('si_active').checked; await api('/api/inventory?res=items&id='+id, {method:'PATCH', body:JSON.stringify(data)}); }
       else { data.code = val('si_code'); await api('/api/inventory?res=items', {method:'POST', body:JSON.stringify(data)}); }
     } else {
-      const it = itemByLabel(val('sm_item'));
-      if(!it) throw new Error(t('stSelectItem'));
-      await api('/api/inventory?res=move', {method:'POST', body:JSON.stringify({item:it.id, kind, qty:val('sm_qty'), order:val('sm_order')||null, room:val('sm_room')||null, recipient:val('sm_recipient'), reference:val('sm_ref'), note:val('sm_note')})});
+      if(!val('sm_item')) throw new Error(t('stSelectItem'));
+      await api('/api/inventory?res=move', {method:'POST', body:JSON.stringify({item:val('sm_item'), kind, qty:val('sm_qty'), order:val('sm_order')||null, room:val('sm_room')||null, recipient:val('sm_recipient'), reference:val('sm_ref'), note:val('sm_note')})});
     }
     document.getElementById('stModalBg').classList.remove('open');
     await loadStore();
