@@ -1,66 +1,57 @@
-const { withAuth, isAdmin } = require('../_lib/auth');
+const { withAuth } = require('../_lib/auth');
 const { rpcFail } = require('../_lib/util');
 
 // Store & Inventory Control.
-//   GET    ?res=items                 stock balance per item (on hand, issued, issued-but-not-installed)
-//   POST   ?res=items                 add an item            (admin)
-//   PATCH  ?res=items&id=...          edit an item           (admin)
-//   GET    ?res=movements[&item=&room=&order=&limit=]   movement log
-//   POST   ?res=move                  receive / issue / return / adjust (database function checks every rule)
-//   POST   ?res=install               confirm that issued material was installed
-// Movements can never be edited or deleted; every one records who did it and when.
-module.exports = withAuth(async (req, res, { supabase, auth, token }) => {
+// Every call goes through a database function that checks who is signed in
+// (same model as the rest of the app), so it works with the public key too.
+//   GET   ?res=items          stock balance per item
+//   POST  ?res=items          add an item            (admin)
+//   PATCH ?res=items&id=...   edit an item           (admin)
+//   GET   ?res=movements[&item=&room=&order=&limit=]
+//   POST  ?res=move           receive / issue / return / adjust
+//   POST  ?res=install        confirm that issued material was installed
+// Movements can never be edited or deleted; each one records who did it and when.
+module.exports = withAuth(async (req, res, { supabase, token }) => {
   const q = req.query || {};
   const body = req.body || {};
   const what = q.res || 'items';
+  const done = (status, { data, error }) => (error ? rpcFail(res, error) : res.status(status).json(data));
+  const num = (v) => (v === undefined || v === null || v === '' ? null : Number(v));
 
   if (what === 'items') {
     if (req.method === 'GET') {
-      const { data, error } = await supabase.from('inventory_balance').select('*').order('name');
-      if (error) return res.status(500).json({ error: error.message });
-      return res.status(200).json(data);
+      return done(200, await supabase.rpc('inventory_list', { p_token: token }));
     }
-    if (!isAdmin(auth)) return res.status(403).json({ error: 'Full access is required.' });
-    const fields = {};
-    if (body.name !== undefined) fields.name = String(body.name).trim();
-    if (body.name_ar !== undefined) fields.name_ar = String(body.name_ar).trim() || null;
-    if (body.category !== undefined) fields.category = String(body.category).trim() || null;
-    if (body.unit !== undefined) fields.unit = String(body.unit).trim() || 'pcs';
-    if (body.min_stock !== undefined) fields.min_stock = Math.max(0, Number(body.min_stock) || 0);
-    if (body.location !== undefined) fields.location = String(body.location).trim() || null;
-    if (body.active !== undefined) fields.active = !!body.active;
+    const fields = {
+      p_name: body.name,
+      p_name_ar: body.name_ar || null,
+      p_category: body.category || null,
+      p_unit: body.unit || 'pcs',
+      p_min: num(body.min_stock) || 0,
+      p_location: body.location || null,
+    };
     if (req.method === 'POST') {
-      fields.code = String(body.code || '').trim().toUpperCase();
-      if (!fields.code || !fields.name) return res.status(400).json({ error: 'Item code and name are required' });
-      fields.created_by_name = auth.profile.full_name;
-      const { data, error } = await supabase.from('inventory_items').insert(fields).select().single();
-      if (error) {
-        const dup = error.code === '23505';
-        return res.status(dup ? 400 : 500).json({ error: dup ? 'Item code already exists' : error.message });
-      }
-      return res.status(201).json(data);
+      return done(201, await supabase.rpc('inventory_item_create', { p_token: token, p_code: body.code, ...fields }));
     }
     if (req.method === 'PATCH' && q.id) {
-      if (fields.name === '') return res.status(400).json({ error: 'Item name is required' });
-      const { data, error } = await supabase.from('inventory_items').update(fields).eq('id', q.id).select().single();
-      if (error) return res.status(500).json({ error: error.message });
-      return res.status(200).json(data);
+      return done(200, await supabase.rpc('inventory_item_update', {
+        p_token: token, p_id: q.id, ...fields, p_active: body.active === undefined ? true : !!body.active,
+      }));
     }
   }
 
   if (what === 'movements' && req.method === 'GET') {
-    let query = supabase.from('stock_movements').select('*').order('created_at', { ascending: false })
-      .limit(Math.min(parseInt(q.limit, 10) || 200, 1000));
-    if (q.item) query = query.eq('item_id', q.item);
-    if (q.room) query = query.eq('room', parseInt(q.room, 10));
-    if (q.order) query = query.eq('order_id', q.order);
-    const { data, error } = await query;
-    if (error) return res.status(500).json({ error: error.message });
-    return res.status(200).json(data);
+    return done(200, await supabase.rpc('inventory_movements', {
+      p_token: token,
+      p_item: q.item || null,
+      p_room: q.room ? parseInt(q.room, 10) : null,
+      p_order: q.order || null,
+      p_limit: parseInt(q.limit, 10) || 200,
+    }));
   }
 
   if (what === 'move' && req.method === 'POST') {
-    const { data, error } = await supabase.rpc('inventory_move', {
+    return done(201, await supabase.rpc('inventory_move', {
       p_token: token,
       p_item: body.item,
       p_kind: body.kind,
@@ -70,15 +61,11 @@ module.exports = withAuth(async (req, res, { supabase, auth, token }) => {
       p_recipient: body.recipient || null,
       p_reference: body.reference || null,
       p_note: body.note || null,
-    });
-    if (error) return rpcFail(res, error);
-    return res.status(201).json(data);
+    }));
   }
 
   if (what === 'install' && req.method === 'POST') {
-    const { data, error } = await supabase.rpc('inventory_mark_installed', { p_token: token, p_movement: body.id });
-    if (error) return rpcFail(res, error);
-    return res.status(200).json(data);
+    return done(200, await supabase.rpc('inventory_mark_installed', { p_token: token, p_movement: body.id }));
   }
 
   res.setHeader('Allow', 'GET,POST,PATCH,OPTIONS');
